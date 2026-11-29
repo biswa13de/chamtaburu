@@ -61,6 +61,7 @@ const RESORT_ROUTES: RouteRecord[] = [
       { index: true, element: <Home /> },
       { path: 'accommodation', element: <Accommodation /> },
       { path: 'sightseeing', element: <Sightseeing /> },
+      { path: 'gallery', element: <GalleryPage /> },
       { path: 'book', element: <Book /> },
       { path: 'contact', element: <Contact /> },
       { path: 'legal', element: <Legal /> },

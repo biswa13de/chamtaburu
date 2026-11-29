@@ -2,35 +2,37 @@ import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Image } from './Image';
 import { Lightbox } from './Lightbox';
-
-export interface GalleryImage {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-}
+import { resolveImage } from '../../content/manifest';
+import type { ImageRef } from '../../content/types';
 
 interface GalleryProps {
-  images: GalleryImage[];
+  images: ImageRef[];
   className?: string;
 }
 
-// Simple responsive image grid with click-to-enlarge via Lightbox.
+// A grid of square photos; tapping one opens it large in the Lightbox. The
+// squares load the small AVIF/WebP sizes, not the full JPEG.
 export function Gallery({ images, className = '' }: GalleryProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const resolved = images.map(resolveImage);
 
   return (
     <>
-      <div className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${className}`}>
-        {images.map((img, i) => (
+      <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${className}`}>
+        {resolved.map((img, i) => (
           <button
-            key={img.src}
+            key={images[i]!.base}
+            type="button"
             onClick={() => setOpenIndex(i)}
-            className="group aspect-square overflow-hidden rounded-lg"
-            aria-label={`Open image: ${img.alt}`}
+            className="group relative aspect-square overflow-hidden rounded-lg"
+            aria-label={`Open photo: ${img.caption ? `${img.caption}. ` : ''}${img.alt}`}
           >
             <Image
-              src={img.src}
+              src={img.fallbackSrc}
+              avifSrcSet={img.avifSrcSet}
+              webpSrcSet={img.webpSrcSet}
+              sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+              lqip={img.lqip}
               alt={img.alt}
               width={img.width}
               height={img.height}
@@ -43,7 +45,7 @@ export function Gallery({ images, className = '' }: GalleryProps) {
         {openIndex !== null && (
           <Lightbox
             key="lightbox"
-            images={images}
+            images={resolved}
             index={openIndex}
             onClose={() => setOpenIndex(null)}
             onIndexChange={setOpenIndex}

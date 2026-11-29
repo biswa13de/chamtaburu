@@ -122,7 +122,8 @@ stock-photo "luxury" clichés.
 /cottages/karam-kunja       │  THIS IS THE QR CODE TARGET (vision doc §19).
 /cottages/adivasi-aangan   ─┘
 /experiences               Bonfire, nature trail, tribal art zone, local sightseeing
-/gallery                   Photo grid
+/gallery                   Video, then photos in sections: campus, cottages,
+                           first-floor rooms (src/content/gallery.ts)
 /contact                   Address, map, directions, phones, WhatsApp, enquiry form
 /legal                     Privacy · Terms · Refund & Cancellation · GST details
 /404                       Proper not-found page
@@ -133,6 +134,7 @@ stock-photo "luxury" clichés.
 ```
 /                          Home — hero, story, cottages, garden, enquiry
 /accommodation             Room types and prices
+/gallery                   Photos: campus, then each room type
 /contact                   Address, map, directions, WhatsApp
 /legal                     Shared policy content, Resort contact details
 /404
