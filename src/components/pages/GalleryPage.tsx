@@ -1,112 +1,151 @@
 import { Hero } from '../ui/Hero';
 import { Section } from '../ui/Section';
 import { Gallery } from '../ui/Gallery';
+import { Button } from '../ui/Button';
 import { Seo } from '../ui/Seo';
-import { village, cottages, rooms } from '../../content/village';
+import { YouTubeVideo } from '../ui/YouTubeVideo';
+import { currentSite } from '../../content/site';
+import { galleryFor } from '../../content/gallery';
 import { resolveImage } from '../../content/manifest';
-import type { ImageRef } from '../../content/types';
 
-const HERO_IMAGE = resolveImage({
-  base: 'village/village-campus-garden-path',
-  alt: 'Cottages and palm trees beside a lamp-lined garden path at Chamtaburu Eco Village, Ajodhya Hills',
-});
+const HERO_IMAGE = resolveImage(
+  currentSite.key === 'resort'
+    ? {
+        base: 'resort/resort-campus-thatched-row',
+        alt: 'Thatched-roof cottages with painted walls and a hedged garden at Chamtaburu Eco Resort, Ajodhya Hills',
+      }
+    : {
+        base: 'village/village-campus-garden-path',
+        alt: 'Cottages and palm trees beside a lamp-lined garden path at Chamtaburu Eco Village, Ajodhya Hills',
+      },
+);
 
-// Campus photos (2026-11) lead the gallery, ahead of the cottage interiors.
-const CAMPUS_IMAGES: ImageRef[] = [
-  {
-    base: 'village/village-campus-aerial',
-    alt: 'Aerial view of red-roofed cottages, lawns and lamp-lined paths at Chamtaburu Eco Village, Ajodhya Hills, Purulia',
-  },
-  {
-    base: 'village/village-campus-overview',
-    alt: 'Red-roofed cottages and gardens with forested hills beyond, seen from above at Chamtaburu Eco Village, Purulia',
-  },
-  {
-    base: 'village/village-campus-main-building',
-    alt: 'Main building, lawns and red-roofed cottages under a blue sky at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-campus-cottage-swing',
-    alt: 'White cottage with red tile roof, garden swing and lawn at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-campus-pathway',
-    alt: 'Paved pathway between cottage verandas lined with young palms at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-campus-garden-path',
-    alt: 'Cottages and palm trees beside a lamp-lined garden path at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-campus-hill',
-    alt: 'Forested hill rising behind the campus wall and palms at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-campus-hill-palm',
-    alt: 'Young palm and garden gazebo with a forested hill behind at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-campus-night',
-    alt: 'Cottages, lawn and main building lit up at night at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-];
+// Sections sit under the sticky header (h-20) and the sticky jump bar.
+const ANCHOR = 'scroll-mt-36';
 
-// The seven cottages currently all reference the same SHARED_GALLERY pool
-// (docs/04-photography.md §3, "the seven-cottage problem"), so collecting
-// `cottage.images` across all seven and de-duping by manifest `base` yields
-// the same set once, plus a couple of extra hero/exterior shots not used on
-// any cottage page.
-const EXTRA_IMAGES: ImageRef[] = [
-  {
-    base: 'village/village-hero-hills',
-    alt: 'Ajodhya Hills view with palm trees near Chamtaburu Eco Village, Purulia',
-  },
-  {
-    base: 'village/village-desk-area',
-    alt: 'Cottage desk and work area at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-  {
-    base: 'village/village-room-bare',
-    alt: 'Simply furnished cottage room at Chamtaburu Eco Village, Ajodhya Hills',
-  },
-];
-
-function collectGalleryImages(): ImageRef[] {
-  const seen = new Map<string, ImageRef>();
-  for (const ref of CAMPUS_IMAGES) seen.set(ref.base, ref);
-  for (const unit of [...cottages, ...rooms]) {
-    for (const ref of unit.images) {
-      if (!seen.has(ref.base)) seen.set(ref.base, ref);
-    }
-  }
-  for (const ref of EXTRA_IMAGES) {
-    if (!seen.has(ref.base)) seen.set(ref.base, ref);
-  }
-  return [...seen.values()];
-}
-
+// /gallery: videos, then the photos in sections (the campus, then each kind of
+// room), with a bar to jump between them. Content: src/content/gallery.ts.
 export function GalleryPage() {
-  const images = collectGalleryImages().map((ref) => {
-    const resolved = resolveImage(ref);
-    return {
-      src: resolved.fallbackSrc,
-      alt: resolved.alt,
-      width: resolved.width,
-      height: resolved.height,
-    };
-  });
+  const { videos, sections } = galleryFor(currentSite.key);
+  const count = (s: (typeof sections)[number]) => s.groups.reduce((n, g) => n + g.images.length, 0);
+  const jumps = [
+    ...(videos.length ? [{ id: 'videos', label: videos.length > 1 ? 'Videos' : 'Video' }] : []),
+    ...sections.map((s) => ({ id: s.id, label: `${s.title} (${count(s)})` })),
+  ];
 
   return (
     <div className="pb-24">
       <Seo
         title="Gallery"
-        description={`Photos of the cottages, rooms and grounds at ${village.name} in the Ajodhya Hills, Purulia.`}
+        description={
+          currentSite.key === 'resort'
+            ? `Photos of the campus and every room type at ${currentSite.name} in the Ajodhya Hills, Purulia.`
+            : `Video and photos of the campus, the seven cottages and the first-floor rooms at ${currentSite.name} in the Ajodhya Hills, Purulia.`
+        }
         path="/gallery"
       />
-      <Hero image={HERO_IMAGE} heading="Gallery" subheading={village.name} size="compact" />
+      <Hero image={HERO_IMAGE} heading="Gallery" subheading={currentSite.name} size="compact" />
 
-      <Section className="mt-16">
-        <Gallery images={images} />
+      <nav
+        aria-label="Gallery sections"
+        className="border-stone/10 bg-sand/95 sticky top-20 z-40 border-b backdrop-blur"
+      >
+        <Section>
+          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+            {jumps.map((j) => (
+              <li key={j.id} className="shrink-0">
+                <a
+                  href={`#${j.id}`}
+                  className="border-forest/20 text-forest hover:bg-forest block rounded-full border bg-white px-4 py-2 text-[11px] font-bold tracking-widest whitespace-nowrap uppercase transition-colors hover:text-white"
+                >
+                  {j.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </nav>
+
+      {videos.length > 0 && (
+        <Section className="mt-12">
+          <div id="videos" className={ANCHOR}>
+            <h2 className="mb-6 font-serif text-3xl font-medium">
+              {videos.length > 1 ? 'Videos' : 'Video'}
+            </h2>
+            <div className={videos.length > 1 ? 'grid gap-8 md:grid-cols-2' : 'max-w-4xl'}>
+              {videos.map((v) => (
+                <YouTubeVideo key={v.id} video={v} />
+              ))}
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {sections.map((s) => (
+        <Section key={s.id} className="mt-16">
+          <div id={s.id} className={ANCHOR}>
+            <div className="mb-8 max-w-2xl space-y-2">
+              <h2 className="font-serif text-3xl font-medium">{s.title}</h2>
+              <p className="text-stone text-sm leading-relaxed">{s.blurb}</p>
+            </div>
+
+            <div className="space-y-12">
+              {s.groups.map((g, i) => (
+                <div key={g.title ?? i}>
+                  {g.title && (
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                      <div className="space-y-1">
+                        <h3 className="text-lg font-bold">{g.title}</h3>
+                        {g.note && <p className="text-stone text-xs leading-relaxed">{g.note}</p>}
+                      </div>
+                      {g.link && (
+                        <Button
+                          to={g.link.to}
+                          variant="secondary"
+                          className="shrink-0 px-5 py-2 text-[10px]"
+                        >
+                          {g.link.label}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  <Gallery images={g.images} />
+                </div>
+              ))}
+            </div>
+
+            {s.links.length > 0 && (
+              <div className="mt-8 flex flex-wrap gap-3">
+                {s.links.map((l, i) => (
+                  <Button
+                    key={l.to}
+                    to={l.to}
+                    variant={i === s.links.length - 1 ? 'primary' : 'secondary'}
+                  >
+                    {l.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        </Section>
+      ))}
+
+      <Section className="mt-20">
+        <div className="border-forest/20 bg-forest/5 rounded-2xl border p-10 text-center">
+          <h2 className="mb-2 font-serif text-2xl font-medium">Like what you see?</h2>
+          <p className="text-stone mx-auto mb-6 max-w-xl text-sm leading-relaxed">
+            Pick your dates and room, and we&rsquo;ll confirm on WhatsApp.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button to="/book" variant="primary">
+              Request to book
+            </Button>
+            <Button to="/contact" variant="secondary">
+              Ask a question
+            </Button>
+          </div>
+        </div>
       </Section>
     </div>
   );

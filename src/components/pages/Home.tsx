@@ -12,7 +12,7 @@ import { currentSite } from '../../content/site';
 import { cottages, experiences, village } from '../../content/village';
 import { resort, accommodation as resortAccommodation } from '../../content/resort';
 import { resolveImage } from '../../content/manifest';
-import type { ImageRef } from '../../content/types';
+import { resortCampus } from '../../content/gallery';
 import { buildLodgingBusinessJsonLd } from '../../lib/seo';
 import { formatOccupancy } from '../../content/format';
 
@@ -47,44 +47,6 @@ const HERO_LINK =
   'inline-flex items-center justify-center gap-2 rounded-full bg-white/90 px-6 py-3 text-xs font-bold tracking-[0.2em] text-ink uppercase transition-colors hover:bg-white';
 
 // Resort campus photos for "Around the resort" — Resort-only images.
-const RESORT_CAMPUS: ImageRef[] = [
-  {
-    base: 'resort/resort-campus-huts',
-    alt: 'Thatched bamboo huts with painted steps among flowering shrubs, a hill behind, at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-campus-lawn',
-    alt: 'Lawn with a garden table and umbrella in front of the cottages at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-campus-cottage-row',
-    alt: 'Row of cottages with painted verandas behind trimmed hedges at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-campus-verandas',
-    alt: 'Cottages with mural-painted walls and verandas along a hedged garden at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-campus-thatched-row',
-    alt: 'Thatched-roof cottages with painted walls and a hedged garden at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-cottages-mural',
-    alt: 'Row of mural-painted cottages in morning mist at Chamtaburu Eco Resort, Ajodhya Hills, Purulia',
-  },
-  {
-    base: 'resort/resort-evening-garden',
-    alt: 'Evening garden with thatched hut and swing set at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-pathway-rain',
-    alt: 'Rain falling on the pathway between cottages at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-  {
-    base: 'resort/resort-night-gate',
-    alt: 'Night view of the garden, hedges and decorative gate at Chamtaburu Eco Resort, Ajodhya Hills',
-  },
-];
 
 // Food — both sites. The menu is the static page at /menu (public/menu),
 // hence a plain link, not a router one.
@@ -464,7 +426,7 @@ function ResortHome() {
 
       <Section>
         <h2 className="mb-6 font-serif text-4xl font-medium">Around the Resort</h2>
-        <PhotoStrip images={RESORT_CAMPUS} className="h-72 overflow-hidden rounded-2xl sm:h-96" />
+        <PhotoStrip images={resortCampus} className="h-72 overflow-hidden rounded-2xl sm:h-96" />
       </Section>
 
       <FoodSection unit="room" />

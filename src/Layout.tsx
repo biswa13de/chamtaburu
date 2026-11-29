@@ -24,6 +24,7 @@ const RESORT_NAV: NavLink[] = [
   { label: 'Home', to: '/' },
   { label: 'Accommodation', to: '/accommodation' },
   { label: 'Sightseeing', to: '/sightseeing' },
+  { label: 'Gallery', to: '/gallery' },
   { label: 'Menu', to: '/menu', external: true },
   { label: 'Contact', to: '/contact' },
 ];
