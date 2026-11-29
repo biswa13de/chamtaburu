@@ -1,3 +1,5 @@
+import { Flame, ImageIcon, Leaf, MapPin, Palette, UtensilsCrossed } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Hero } from '../ui/Hero';
 import { Section } from '../ui/Section';
 import { Gallery } from '../ui/Gallery';
@@ -5,7 +7,7 @@ import { Button } from '../ui/Button';
 import { Seo } from '../ui/Seo';
 import { YouTubeVideo } from '../ui/YouTubeVideo';
 import { currentSite } from '../../content/site';
-import { galleryFor } from '../../content/gallery';
+import { galleryFor, type GalleryUpcoming } from '../../content/gallery';
 import { resolveImage } from '../../content/manifest';
 
 const HERO_IMAGE = resolveImage(
@@ -20,17 +22,29 @@ const HERO_IMAGE = resolveImage(
       },
 );
 
+const UPCOMING_ICON: Record<GalleryUpcoming['id'], typeof Flame> = {
+  food: UtensilsCrossed,
+  bonfire: Flame,
+  'nature-trail': Leaf,
+  'tribal-art': Palette,
+  sights: MapPin,
+};
+
+const LINK =
+  'text-forest mt-4 inline-block text-[11px] font-bold tracking-widest uppercase underline-offset-4 hover:underline';
+
 // Sections sit under the sticky header (h-20) and the sticky jump bar.
 const ANCHOR = 'scroll-mt-36';
 
 // /gallery: videos, then the photos in sections (the campus, then each kind of
 // room), with a bar to jump between them. Content: src/content/gallery.ts.
 export function GalleryPage() {
-  const { videos, sections } = galleryFor(currentSite.key);
+  const { videos, sections, upcoming } = galleryFor(currentSite.key);
   const count = (s: (typeof sections)[number]) => s.groups.reduce((n, g) => n + g.images.length, 0);
   const jumps = [
     ...(videos.length ? [{ id: 'videos', label: videos.length > 1 ? 'Videos' : 'Video' }] : []),
     ...sections.map((s) => ({ id: s.id, label: `${s.title} (${count(s)})` })),
+    ...(upcoming.length ? [{ id: 'coming-soon', label: 'Coming soon' }] : []),
   ];
 
   return (
@@ -130,6 +144,50 @@ export function GalleryPage() {
           </div>
         </Section>
       ))}
+
+      {upcoming.length > 0 && (
+        <Section className="mt-16">
+          <div id="coming-soon" className={ANCHOR}>
+            <div className="mb-8 max-w-2xl space-y-2">
+              <h2 className="font-serif text-3xl font-medium">More photos coming soon</h2>
+              <p className="text-stone text-sm leading-relaxed">
+                We&rsquo;re photographing these now. Meanwhile, here&rsquo;s where to read about
+                them.
+              </p>
+            </div>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {upcoming.map((u) => {
+                const Icon = UPCOMING_ICON[u.id];
+                return (
+                  <li
+                    key={u.id}
+                    id={u.id}
+                    className={`border-stone/25 rounded-xl border-2 border-dashed bg-white/50 p-6 ${ANCHOR}`}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <Icon className="text-forest shrink-0" size={28} aria-hidden="true" />
+                      <span className="text-stone inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase">
+                        <ImageIcon size={12} aria-hidden="true" /> Photos coming soon
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-lg font-bold">{u.title}</h3>
+                    <p className="text-stone mt-1 text-sm leading-relaxed">{u.blurb}</p>
+                    {u.link.href ? (
+                      <a href={u.link.href} className={LINK}>
+                        {u.link.label} →
+                      </a>
+                    ) : (
+                      <Link to={u.link.to!} className={LINK}>
+                        {u.link.label} →
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </Section>
+      )}
 
       <Section className="mt-20">
         <div className="border-forest/20 bg-forest/5 rounded-2xl border p-10 text-center">

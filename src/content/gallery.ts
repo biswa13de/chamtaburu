@@ -34,10 +34,38 @@ export interface GallerySection {
   links: { label: string; to: string }[];
 }
 
+/**
+ * A topic whose photos aren't in yet: shown as a "photos coming soon" card
+ * that links to the page about it. When its photos arrive, make it a
+ * section instead.
+ */
+export interface GalleryUpcoming {
+  id: 'food' | 'bonfire' | 'nature-trail' | 'tribal-art' | 'sights';
+  title: string;
+  blurb: string;
+  /** `href` for /menu, a static page outside the app; `to` for app pages. */
+  link: { label: string; to?: string; href?: string };
+}
+
 export interface SiteGallery {
   videos: GalleryVideo[];
   sections: GallerySection[];
+  upcoming: GalleryUpcoming[];
 }
+
+const FOOD = (unit: string): GalleryUpcoming => ({
+  id: 'food',
+  title: 'Food & dining',
+  blurb: `Home-style meals in the dining hall or your ${unit}: breakfasts, thalis, Bengali posto specials and more.`,
+  link: { label: 'See the menu', href: '/menu' },
+});
+
+const SIGHTS: GalleryUpcoming = {
+  id: 'sights',
+  title: 'Nearby sights',
+  blurb: 'Ajodhya Pahar, Marble Lake, Turga Falls, Garh Panchakot and more, a short drive away.',
+  link: { label: 'See the 3-day plan', to: '/sightseeing' },
+};
 
 interface Unit {
   slug: string;
@@ -130,7 +158,7 @@ function villageGallery(): SiteGallery {
   const r = captioned(rooms, 'The reception building, with both rooms upstairs');
 
   return {
-    videos: [{ id: 'EGEJ58wsOhY', title: 'Chamtaburu Eco Village: the 7 cottages in Purulia' }],
+    videos: [{ id: 'EGEJ58wsOhY', title: 'The Eco Village cottages, inside and out' }],
     sections: [
       {
         id: 'campus',
@@ -168,6 +196,28 @@ function villageGallery(): SiteGallery {
         ],
         links: [],
       },
+    ],
+    upcoming: [
+      FOOD('cottage'),
+      {
+        id: 'bonfire',
+        title: 'Evening bonfire',
+        blurb: 'A fire pit with log seating and lanterns, for stories under the stars.',
+        link: { label: 'See experiences', to: '/experiences' },
+      },
+      {
+        id: 'nature-trail',
+        title: 'Nature trail',
+        blurb: 'A garden walk with signs naming the Sal, Palash and Mahua trees.',
+        link: { label: 'See experiences', to: '/experiences' },
+      },
+      {
+        id: 'tribal-art',
+        title: 'Tribal art zone',
+        blurb: 'Purulia folk art, Chhau-inspired motifs, bamboo craft and terracotta.',
+        link: { label: 'See experiences', to: '/experiences' },
+      },
+      SIGHTS,
     ],
   };
 }
@@ -270,6 +320,7 @@ function resortGallery(): SiteGallery {
         links: [{ label: 'See rooms and prices', to: '/accommodation' }],
       },
     ],
+    upcoming: [FOOD('room'), SIGHTS],
   };
 }
 
