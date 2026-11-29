@@ -178,6 +178,9 @@
       setProperty(allowed.includes(siteKey) ? siteKey : allowed[0]);
     }
     update();
+    renderSwitch();
+    syncLinks();
+    showTab(ui.tab, true);
     loadPackages();
     loadRequests();
   }
@@ -203,10 +206,7 @@
     // preview shows that property's photo and name (scripts/generate-seo.mjs).
     const menuHost = /(^|\.)chamtaburu\.in$/.test(location.hostname) ? `https://${prop.domain}` : "";
     $("menuLink").href = `${menuHost}/package/menu${local ? ".html" : ""}?p=${key}`;
-    $("calLink").href = `/package/calendar${local ? ".html" : ""}?p=${key}`;
-    $("b2bLink").href = `/package/b2b${local ? ".html" : ""}?p=${key}`;
-    $("partnersLink").href = `/package/partners${local ? ".html" : ""}`;
-    $("todayLink").href = `/package/today${local ? ".html" : ""}?p=${key}`;
+    syncLinks();
     syncEvents();
     renderRooms();
     renderAddons();
@@ -550,12 +550,13 @@
     showEditing();
     setProperty(propKey);
     update();
-    window.scrollTo(0, 0);
+    if (manager) showTab("new");
   }
   $("reset").addEventListener("click", newPackage);
   $("doneNew").addEventListener("click", newPackage);
   $("editNew").addEventListener("click", newPackage);
   $("doneClose").addEventListener("click", () => ($("done").hidden = true));
+  $("doneList").addEventListener("click", () => { $("done").hidden = true; if (saved) goToPackage(saved.ref); });
 
   // Adds each rates.js event on the stay's nights to Inclusions, and takes it
   // out again when the dates move off it. The manager can still delete it.
@@ -629,6 +630,7 @@
   function showEditing() {
     $("editing").hidden = !saved;
     if (saved) $("editingRef").textContent = saved.ref;
+    $("tab-new").textContent = saved ? `Editing ${saved.ref}` : "+ New package";
   }
 
   function viewUrl(code, key = propKey) {
@@ -781,17 +783,125 @@
     }
   }
   const names = {}; // manager phone → name, for "confirmed by"
-  let packages = [];
-
   async function managerName(phone) {
     if (!(phone in names)) names[phone] = P.loadManager(phone).then((m) => (m ? m.name : phone)).catch(() => phone);
     return names[phone];
   }
 
+  /* ---------- Layout: property switch and tabs ---------- */
+  // The tab and property shown last time, on this phone.
+  const UI_KEY = "pkg-ui";
+  const ui = { tab: "req", prop: "all", ...(kept.get(UI_KEY) || {}) };
+  const saveUi = () => kept.set(UI_KEY, { tab: ui.tab, prop: ui.prop });
+  const TABS = ["req", "pkg", "new"];
+  const allowedProps = () => manager.props.filter((k) => C.properties[k]);
+  const short = (k) => C.properties[k].name.replace(/^Chamtaburu\s+/, ""); // "Eco Village"
+  // A row's property, when it's one this manager works with; "" otherwise.
+  const known = (p) => (C.properties[p] && manager.props.includes(p) ? p : "");
+  // Shown under the property switch: its property, or all of the manager's.
+  const shown = (p) => (ui.prop === "all" ? !p || manager.props.includes(p) : p === ui.prop);
+  // A label for the property, when the manager has more than one.
+  const tag = (p) => (allowedProps().length > 1 && C.properties[p] ? `<span class="tag tag-${P.esc(p)}">${P.esc(short(p))}</span>` : "");
+
+  function renderSwitch() {
+    const allowed = allowedProps();
+    if (ui.prop !== "all" && !allowed.includes(ui.prop)) ui.prop = "all";
+    $("propSwitch").hidden = allowed.length < 2;
+    $("propSwitch").innerHTML = ["all", ...allowed]
+      .map((k) => `<button type="button" data-p="${k}" aria-pressed="${ui.prop === k}">${k === "all" ? "Both" : P.esc(short(k))}</button>`).join("");
+  }
+  $("propSwitch").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-p]");
+    if (!b) return;
+    ui.prop = b.dataset.p;
+    saveUi();
+    renderSwitch();
+    syncLinks();
+    renderRequests();
+    renderPackages();
+  });
+
+  // Today, the rate calendar and B2B open for the property picked above, or the form's.
+  function syncLinks() {
+    const key = ui.prop !== "all" ? ui.prop : propKey;
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // no clean URLs in local dev
+    const page = (name) => `/package/${name}${local ? ".html" : ""}`;
+    $("calLink").href = `${page("calendar")}?p=${key}`;
+    $("b2bLink").href = `${page("b2b")}?p=${key}`;
+    $("partnersLink").href = page("partners");
+    $("todayLink").href = `${page("today")}?p=${key}`;
+  }
+
+  function showTab(tab, keepScroll) {
+    if (!TABS.includes(tab)) tab = "req";
+    ui.tab = tab;
+    saveUi();
+    TABS.forEach((t) => {
+      $("panel-" + t).hidden = t !== tab;
+      $("tab-" + t).setAttribute("aria-selected", String(t === tab));
+    });
+    // The total and Send bar belong to the form.
+    document.body.classList.toggle("formOpen", tab === "new");
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) showTab(b.dataset.tab);
+  });
+
+  // Chips: one pressed. `items`: [key, label, count, alert?].
+  const chips = (items, on) => items.map(([k, label, n, alert]) =>
+    `<button type="button" data-v="${k}" aria-pressed="${k === on}"${alert ? ' class="alert"' : ""}>${label}${n != null ? `<span class="n">${n}</span>` : ""}</button>`).join("");
+
+  /* ---------- Dates, shortly ---------- */
+  const thisYear = () => P.today().slice(0, 4);
+  // "12 Dec", or "12 Dec 2027" outside this year.
+  const dm = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", timeZone: "UTC", ...(d.slice(0, 4) !== thisYear() ? { year: "numeric" } : {}),
+  });
+  // "12–14 Dec", or "30 Dec – 2 Jan".
+  function range(a, b) {
+    if (!a) return "";
+    if (!b) return dm(a);
+    return a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8))}–${dm(b)}` : `${dm(a)} – ${dm(b)}`;
+  }
+  const daysAgo = (d) => (d ? P.nightsBetween(d, P.today()) : 0);
+  const ago = (d) => { const n = daysAgo(d); return n <= 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`; };
+  // "2h ago", from a Firestore timestamp.
+  function agoTime(ts) {
+    const mins = Math.round((Date.now() - new Date(ts).getTime()) / 6e4);
+    if (!ts || !(mins >= 0)) return "";
+    if (mins < 60) return `${Math.max(1, mins)} min ago`;
+    if (mins < 48 * 60) return `${Math.round(mins / 60)}h ago`;
+    return `${Math.round(mins / 1440)} days ago`;
+  }
+  // Until check-in: "in 13 days", "tomorrow", "check-in today", or past.
+  function until(ci) {
+    const n = P.nightsBetween(P.today(), ci);
+    if (!ci) return "";
+    if (n < 0) return "check-in passed";
+    return n === 0 ? "check-in today" : n === 1 ? "check-in tomorrow" : `check-in in ${n} days`;
+  }
+  const guests = (a, k) => (a ? P.plural(a, "adult") + (k ? ", " + P.kids(k) : "") : "");
+
+  /* ---------- Packages: every manager's quotes, with status ---------- */
+  const PKG_PAGE = 60;
+  let pkgLimit = PKG_PAGE;
+  let packages = [];
+  let pkgAll = false; // every package is loaded
+  const pkgView = { time: "upcoming", status: "all", q: "" };
+  // A package still Sent this many days after it went, or past its "valid
+  // until", for a stay still ahead: time to message the guest.
+  const FOLLOW_DAYS = 2;
+  const expired = (d) => !!d.vu && d.vu < P.today();
+  const ahead = (d) => !d.ci || (d.co || d.ci) >= P.today();
+  const followUp = (x) => x.status === "sent" && !!x.q.ci && x.q.ci >= P.today() && (daysAgo(x.q.cd) >= FOLLOW_DAYS || expired(x.q));
+
   async function loadPackages() {
     $("pkgHint").textContent = "Loading…";
     try {
-      packages = await P.listQuotes(await token());
+      packages = await P.listQuotes(await token(), pkgLimit);
+      pkgAll = packages.length < pkgLimit;
       await Promise.all(packages.map(async (x) => {
         if (x.statusBy) x.statusByName = await managerName(x.statusBy);
         if (x.editedBy) x.editedByName = await managerName(x.editedBy);
@@ -803,37 +913,162 @@
     }
   }
 
+  const TIME = {
+    upcoming: ["Upcoming stays", (x) => ahead(x.q)],
+    follow: ["Follow up", followUp],
+    past: ["Past", (x) => !ahead(x.q)],
+    all: ["All", () => true],
+  };
+
   function renderPackages() {
+    if (!manager) return;
     const mine = $("pkgFilter").value === "mine";
-    const list = packages.filter((x) => !mine || x.by === manager.id);
-    $("pkgHint").textContent = list.length
-      ? `Latest ${list.length}. Tap a Ref to open the guest's page.`
-      : mine ? "You haven't made any packages yet." : "No packages yet.";
-    $("pkgList").innerHTML = list.map((x) => {
-      const d = x.q;
-      const ref = d.id || x.code;
-      const url = viewUrl(x.code, C.properties[d.p] ? d.p : propKey);
-      const opts = Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === x.status ? " selected" : ""}>${v}</option>`).join("");
-      const changed = (x.editedByName ? ` · edited by ${P.esc(x.editedByName)}` : "")
-        + (x.statusByName ? ` · ${STATUS[x.status] || x.status} by ${P.esc(x.statusByName)}` : "");
-      return `<li data-code="${P.esc(x.code)}">
-        <a href="${P.esc(url)}" target="_blank" rel="noopener">${P.esc(ref)}</a>
-        <span class="muted">${P.esc(d.g || "—")} · ${d.ci ? P.fmtDate(d.ci) : ""} · ${P.inr(d.tot || 0)} · by ${P.esc((d.m && d.m.n) || "?")}${changed}</span>
-        <select class="st-${P.esc(x.status)}" data-k="status" aria-label="Status of ${P.esc(ref)}">${opts}</select>
-        <span class="acts"><button class="btn small" type="button" data-edit="${P.esc(x.code)}">Edit</button><button class="btn small" type="button" data-url="${P.esc(url)}">Copy link</button></span>
-      </li>`;
+    const base = packages.filter((x) => shown(known(x.q.p) || (x.q.p ? "-" : "")) && (!mine || x.by === manager.id));
+    const follow = base.filter(followUp).length;
+    $("pkgBadge").textContent = follow || "";
+    const q = pkgView.q.trim().toLowerCase();
+    // A search looks through every date.
+    const inTime = q ? base : base.filter(TIME[pkgView.time][1]);
+    $("pkgTime").innerHTML = chips(Object.entries(TIME).map(([k, [label, fn]]) =>
+      [k, label, k === "follow" ? follow : null, k === "follow" && follow > 0]), q ? "" : pkgView.time);
+    const count = (st) => inTime.filter((x) => st === "all" || x.status === st).length;
+    $("pkgStatus").innerHTML = chips([["all", "Any status", count("all")], ...Object.entries(STATUS).map(([k, v]) => [k, v, count(k)])], pkgView.status);
+
+    const list = inTime
+      .filter((x) => pkgView.status === "all" || x.status === pkgView.status)
+      .filter((x) => !q || [x.q.id, x.code, x.q.g].some((v) => v && String(v).toLowerCase().includes(q)));
+    // Soonest stay first for what's ahead; latest first looking back.
+    const asc = !q && (pkgView.time === "upcoming" || pkgView.time === "follow");
+    list.sort((a, b) => ((a.q.ci || "") < (b.q.ci || "") ? -1 : (a.q.ci || "") > (b.q.ci || "") ? 1 : 0) * (asc ? 1 : -1));
+
+    const searched = pkgAll ? "all packages" : `the latest ${packages.length}`;
+    $("pkgHint").textContent = q
+      ? `${list.length} ${list.length === 1 ? "match" : "matches"} in ${searched}.`
+      : list.length ? `${P.plural(list.length, "package")}. Tap a Ref to open the guest's page.` : "";
+    $("pkgMore").hidden = pkgAll;
+
+    if (!list.length) {
+      $("pkgList").innerHTML = `<p class="empty">${q ? `Nothing matches “${P.esc(pkgView.q.trim())}”.${pkgAll ? "" : " Load older packages to search further back."}`
+        : pkgView.time === "follow" ? "Nothing to follow up. 🎉" : "No packages here."}</p>`;
+      return;
+    }
+    // Grouped by the month of check-in, with what's confirmed in it.
+    const groups = [];
+    list.forEach((x) => {
+      const m = (x.q.ci || "").slice(0, 7);
+      if (!groups.length || groups[groups.length - 1].m !== m) groups.push({ m, items: [] });
+      groups[groups.length - 1].items.push(x);
+    });
+    // Requests answered by a package, to link back to them.
+    const reqOf = Object.fromEntries(requests.filter((r) => r.quote).map((r) => [r.quote, r.code]));
+    $("pkgList").innerHTML = groups.map(({ m, items }) => {
+      const conf = items.filter((x) => x.status === "confirmed");
+      const title = m ? new Date(m + "-01T00:00:00Z").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }) : "No dates";
+      const sum = [P.plural(items.length, "package"), conf.length ? `${conf.length} confirmed · ${P.inr(conf.reduce((n, x) => n + (x.q.tot || 0), 0))}` : ""].filter(Boolean).join(" · ");
+      return `<div class="month"><h3>${P.esc(title)}</h3><span>${P.esc(sum)}</span></div><ul class="cards">${items.map((x) => pkgCard(x, reqOf[x.code])).join("")}</ul>`;
     }).join("");
   }
 
+  function pkgCard(x, reqCode) {
+    const d = x.q;
+    const ref = d.id || x.code;
+    const key = known(d.p) || (C.properties[d.p] ? d.p : propKey);
+    const url = viewUrl(x.code, key);
+    const opts = Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === x.status ? " selected" : ""}>${v}</option>`).join("");
+    const nights = d.n || P.nightsBetween(d.ci, d.co);
+    const stay = [range(d.ci, d.co), nights ? P.plural(nights, "night") : "", guests(d.a, d.k)].filter(Boolean).join(" · ");
+    const state = x.status === "sent"
+      ? [d.cd ? `Sent ${ago(d.cd)}` : "Sent", d.vu ? (expired(d) ? `<span class="late">quote expired ${P.esc(dm(d.vu))}</span>` : `valid till ${P.esc(dm(d.vu))}`) : ""].filter(Boolean).join(" · ")
+      : `${STATUS[x.status] || P.esc(x.status)}${x.statusByName ? " by " + P.esc(x.statusByName) : ""}`;
+    const who = `made by ${P.esc((d.m && d.m.n) || "?")}` + (x.editedByName ? ` · edited by ${P.esc(x.editedByName)}` : "");
+    const follow = followUp(x);
+    const remind = x.status === "sent" && ahead(d);
+    return `<li data-code="${P.esc(x.code)}"${follow ? ' class="follow"' : ""}>
+      <div class="r1"><a class="ref" href="${P.esc(url)}" target="_blank" rel="noopener">${P.esc(ref)}</a>${follow ? '<span class="pill">Follow up</span>' : ""}<b class="grow">${P.esc(d.g || "—")}</b><span class="amt">${P.inr(d.tot || 0)}</span></div>
+      <div class="what">${tag(d.p)} ${P.esc(stay)}</div>
+      <div class="meta">${state} · ${who}${reqCode ? ` · from request <button type="button" class="link" data-goreq="${P.esc(reqCode)}">${P.esc(reqCode)}</button>` : ""}</div>
+      <div class="foot"><select class="st-${P.esc(x.status)}" data-k="status" aria-label="Status of ${P.esc(ref)}">${opts}</select>
+        <span class="grow">${ahead(d) && d.ci ? P.esc(until(d.ci)) : ""}</span>
+        <button class="btn small" type="button" data-edit="${P.esc(x.code)}">Edit</button>
+        <button class="btn small" type="button" data-url="${P.esc(url)}">Copy link</button>
+        ${remind ? `<button class="btn small wa" type="button" data-remind="${P.esc(x.code)}">Remind</button>` : ""}</div>
+    </li>`;
+  }
+
+  // A short WhatsApp nudge with the same link the guest already has.
+  function reminderText(x) {
+    const d = x.q;
+    const key = C.properties[d.p] ? d.p : propKey;
+    const p = C.properties[key];
+    const out = [
+      `*${p.name}*`,
+      `Hello ${d.g}, a gentle reminder about your stay package for ${range(d.ci, d.co)}${d.n ? ` (${P.plural(d.n, "night")})` : ""} 🌿`,
+    ];
+    if (expired(d)) out.push(`The quote was valid till ${P.fmtDate(d.vu)}. Reply here and we'll check the rooms are still free and refresh it for you.`);
+    else if (d.vu) out.push(`The quote is valid till ${P.fmtDate(d.vu)}. Rooms are held only once the advance is paid.`);
+    out.push("", "Full details & confirm here:", viewUrl(x.code, key), "", `Ref ${d.id || x.code}`, manager.name);
+    return out.join("\n");
+  }
+
+  async function remind(btn) {
+    const x = packages.find((p) => p.code === btn.dataset.remind);
+    if (!x) return;
+    // Opened now, while the tap still counts, so it isn't blocked as a popup.
+    const w = window.open("", "_blank");
+    btn.disabled = true;
+    try {
+      const form = await P.loadForm(x.code, await token());
+      const num = form && form.f && P.waNumber(form.f.gPhone);
+      if (!num) {
+        if (w) w.close();
+        return toast("No WhatsApp number is saved with this package. Use Copy link instead.", true);
+      }
+      const url = `https://wa.me/${num}?text=${encodeURIComponent(reminderText(x))}`;
+      if (w) { w.opener = null; w.location.href = url; } else location.href = url;
+    } catch (err) {
+      console.error(err);
+      if (w) w.close();
+      toast("Couldn't load the package. Try again.");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   $("pkgFilter").addEventListener("change", renderPackages);
+  $("pkgSearch").addEventListener("input", (e) => { pkgView.q = e.target.value; renderPackages(); });
+  $("pkgTime").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    pkgView.time = b.dataset.v;
+    pkgView.q = $("pkgSearch").value = "";
+    renderPackages();
+  });
+  $("pkgStatus").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (b) { pkgView.status = b.dataset.v; renderPackages(); }
+  });
   $("pkgRefresh").addEventListener("click", loadPackages);
+  $("pkgMore").addEventListener("click", () => { pkgLimit += PKG_PAGE; loadPackages(); });
   $("pkgList").addEventListener("click", async (e) => {
-    if (e.target.dataset.edit) return editPackage(e.target);
-    const url = e.target.dataset.url;
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.edit) return editPackage(t);
+    if (t.dataset.remind) return remind(t);
+    if (t.dataset.goreq) return goToRequest(t.dataset.goreq);
+    const url = t.dataset.url;
     if (!url) return;
     try { await navigator.clipboard.writeText(url); toast("Link copied."); }
     catch { toast("Couldn't copy the link."); }
   });
+
+  // The Packages tab, showing one package (by Ref or code).
+  function goToPackage(q) {
+    pkgView.q = $("pkgSearch").value = q;
+    pkgView.status = "all";
+    showTab("pkg");
+    renderPackages();
+  }
+
   // Opens a saved package in the form. Saving then updates it in place.
   async function editPackage(btn) {
     const code = btn.dataset.edit;
@@ -846,7 +1081,7 @@
       restore({ ...form, editing: { code, ref: (x && x.q.id) || code, url: viewUrl(code, form.propKey) } });
       $("done").hidden = true;
       update();
-      window.scrollTo(0, 0);
+      showTab("new");
       toast(`Editing ${saved.ref}.`);
     } catch (err) {
       console.error(err);
@@ -882,50 +1117,72 @@
     : ((P.addonsFor(C.properties[p] || prop).find((a) => a.id === id) || {}).name || id).replace(/^Day \d · /, "");
   // A car big enough for the guests: up to 4 in a 5-seater, up to 8 in a 9-seater.
   const carsFor = (people) => (people <= 4 ? { 5: 1, 9: 0 } : { 5: 0, 9: Math.ceil(people / 8) });
+  const REQ_PAGE = 40;
+  let reqLimit = REQ_PAGE;
   let requests = [];
+  let reqAll = false;
+  const reqView = { status: "new" };
 
   async function loadRequests() {
     $("reqHint").textContent = "Loading…";
     try {
-      requests = (await P.listRequests(await token())).filter((x) => manager.props.includes(x.p));
+      const all = await P.listRequests(await token(), reqLimit);
+      reqAll = all.length < reqLimit;
+      requests = all.filter((x) => manager.props.includes(x.p));
       renderRequests();
+      renderPackages(); // their "from request" links
     } catch (e) {
       console.error(e);
-      $("reqSum").textContent = "";
       $("reqHint").textContent = "Couldn't load requests. Check the internet and tap Refresh.";
     }
   }
 
   function renderRequests() {
-    const open = $("reqFilter").value === "open";
-    const waiting = requests.filter((x) => x.status === "new");
-    const list = open ? waiting : requests;
-    $("reqSum").textContent = waiting.length ? `${waiting.length} waiting` : "None waiting";
-    $("reqSum").classList.toggle("has", waiting.length > 0);
-    if (waiting.length && !$("reqCard").dataset.seen) { $("reqCard").open = true; $("reqCard").dataset.seen = "1"; }
-    $("reqHint").textContent = list.length
+    if (!manager) return;
+    const base = requests.filter((x) => shown(x.p));
+    const waiting = base.filter((x) => x.status === "new").length;
+    $("reqBadge").textContent = waiting || "";
+    const count = (st) => base.filter((x) => st === "all" || x.status === st).length;
+    $("reqChips").innerHTML = chips([...Object.entries(REQ_STATUS).map(([k, v]) => [k, v, count(k), k === "new" && waiting > 0]), ["all", "All", count("all")]], reqView.status);
+    const list = base.filter((x) => reqView.status === "all" || x.status === reqView.status);
+    $("reqHint").textContent = reqView.status === "new" && list.length
       ? "Check availability (Booking.com too), then Make package: it fills in the form."
-      : open ? "No requests waiting." : "No requests yet.";
+      : "";
+    $("reqMore").hidden = reqAll;
+    if (!list.length) {
+      $("reqList").innerHTML = `<li class="empty" style="background:none;border:0">${reqView.status === "new" ? "No requests waiting. 🎉" : "No requests here."}</li>`;
+      return;
+    }
     $("reqList").innerHTML = list.map((x) => {
       const opts = Object.entries(REQ_STATUS).map(([k, v]) => `<option value="${k}"${k === x.status ? " selected" : ""}>${v}</option>`).join("");
-      const both = Object.keys(C.properties).filter((k) => manager.props.includes(k)).length > 1;
       const nights = P.nightsBetween(x.ci, x.co);
       const roomsText = reqItems(x).map((it) => (it.q > 1 ? it.q + " × " : "") + it.name + (it.ac ? " (AC)" : "")).join(", ");
-      const what = [
-        (x.src === "contact" ? "Contact form enquiry · " : "") + (both ? C.properties[x.p].name.replace("Chamtaburu ", "") + " · " : "") + roomsText,
-        `${P.fmtDate(x.ci)} → ${P.fmtDate(x.co)} · ${P.plural(nights, "night")}`,
-        P.plural(x.a, "adult") + (x.k ? ", " + P.kids(x.k) : ""),
-        x.est ? "shown " + P.inr(x.est) : "",
-      ].filter(Boolean).join(" · ");
+      const stay = [range(x.ci, x.co), P.plural(nights, "night"), guests(x.a, x.k), x.est ? "shown " + P.inr(x.est) : ""].filter(Boolean).join(" · ");
+      const pkgRef = x.quote ? `${(C.properties[x.p] || {}).prefix || ""}-${x.quote}`.replace(/^-/, "") : "";
+      const soon = until(x.ci);
       return `<li data-code="${P.esc(x.code)}">
-        <span class="who">${P.esc(x.name)} <a href="https://wa.me/${P.esc(x.phone)}" target="_blank" rel="noopener">${P.esc(P.prettyPhone(x.phone))}</a></span>
-        <span class="what">${P.esc(what)} · ${P.esc(x.code)}${x.quote ? " · package " + P.esc(x.quote) : ""}</span>
-        ${x.extras.length ? `<span class="what">Also: ${P.esc(x.extras.map((id) => extraName(x.p, id)).join(", "))}</span>` : ""}
-        ${x.note ? `<span class="note">“${P.esc(x.note)}”</span>` : ""}
-        <select class="st-${P.esc(x.status)}" data-k="status" aria-label="Status of request ${P.esc(x.code)}">${opts}</select>
-        <span class="acts"><button class="btn small primary" type="button" data-make="${P.esc(x.code)}">Make package</button></span>
+        <div class="r1">${tag(x.p)}<b class="grow">${P.esc(x.name)} <a href="https://wa.me/${P.esc(x.phone)}" target="_blank" rel="noopener">${P.esc(P.prettyPhone(x.phone))}</a></b><span class="meta">${P.esc(agoTime(x.created))}</span></div>
+        <div class="what">${x.src === "contact" ? "Contact form enquiry · " : ""}${P.esc(roomsText)}</div>
+        <div class="what">${P.esc(stay)}</div>
+        ${x.extras.length ? `<div class="meta">Also: ${P.esc(x.extras.map((id) => extraName(x.p, id)).join(", "))}</div>` : ""}
+        ${x.note ? `<div class="note">“${P.esc(x.note)}”</div>` : ""}
+        <div class="meta">Request ${P.esc(x.code)}${pkgRef ? ` · package <button type="button" class="link" data-gopkg="${P.esc(x.quote)}">${P.esc(pkgRef)}</button>` : ""}</div>
+        <div class="foot"><select class="st-${P.esc(x.status)}" data-k="status" aria-label="Status of request ${P.esc(x.code)}">${opts}</select>
+          <span class="grow">${P.esc(soon)}</span>
+          <button class="btn small primary" type="button" data-make="${P.esc(x.code)}">${x.quote ? "Make another package" : "Make package"}</button></div>
       </li>`;
     }).join("");
+  }
+
+  // The Requests tab, with one request highlighted.
+  function goToRequest(code) {
+    const x = requests.find((r) => r.code === code);
+    if (x && !shown(x.p)) { ui.prop = "all"; saveUi(); renderSwitch(); }
+    reqView.status = "all";
+    showTab("req");
+    renderRequests();
+    const li = $("reqList").querySelector(`li[data-code="${CSS.escape(code)}"]`);
+    if (li) { li.scrollIntoView({ block: "center" }); li.classList.add("flash"); }
   }
 
   // The rooms a request asks for; older requests have just one.
@@ -970,15 +1227,24 @@
     renderRooms();
     renderAddons();
     update();
-    window.scrollTo(0, 0);
+    showTab("new");
     const cars = x.extras.some((id) => (list.find((y) => y.id === id) || {}).unit === "car");
     const several = rooms.length > 1 || rooms[0].q > 1;
     toast(`Package started for ${x.name}.${several ? " Check the guests per room." : ""}${cars ? " Check the car size." : ""} Sending it marks the request.`);
   }
 
-  $("reqFilter").addEventListener("change", renderRequests);
+  $("reqChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (b) { reqView.status = b.dataset.v; renderRequests(); }
+  });
   $("reqRefresh").addEventListener("click", loadRequests);
-  $("reqList").addEventListener("click", (e) => { if (e.target.dataset.make) makeFromRequest(e.target.dataset.make); });
+  $("reqMore").addEventListener("click", () => { reqLimit += REQ_PAGE; loadRequests(); });
+  $("reqList").addEventListener("click", (e) => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.make) makeFromRequest(t.dataset.make);
+    if (t.dataset.gopkg) goToPackage(t.dataset.gopkg);
+  });
   $("reqList").addEventListener("change", async (e) => {
     if (e.target.dataset.k !== "status") return;
     const code = e.target.closest("li").dataset.code;
