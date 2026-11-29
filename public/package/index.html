@@ -13,7 +13,8 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js">
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <style>
-body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.formOpen{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body:not(.formOpen) .bar,body:not(.formOpen) .done{display:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 0}
 .top h1{margin:0;font-size:1.7rem;color:var(--forest);line-height:1.1}
 .top .who{font-size:.85rem;color:var(--muted);text-align:right}
@@ -75,29 +76,61 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .bar .tot{flex:1 1 auto;min-width:0;line-height:1.2}
 .bar .tot b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
 .bar .tot span{font-size:.8rem;color:var(--muted)}
-ul.recent{list-style:none;margin:0;padding:0}
-ul.recent li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
-ul.recent li:last-child{border-bottom:none}
-ul.recent a{color:var(--forest);font-weight:600;font-variant-numeric:tabular-nums}
-ul.recent select{width:auto;padding:4px 6px;font-size:.85rem}
-ul.recent .st-confirmed{color:var(--forest);font-weight:600}
-ul.recent .st-cancelled{color:var(--warn)}
-.pkgTools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 8px}
-.pkgTools select{width:auto}
-ul.recent .acts{display:flex;gap:6px}
-@media (max-width:520px){
-  ul.recent li{grid-template-columns:minmax(0,1fr) auto}
-  ul.recent li select{grid-row:1;grid-column:2}
-  ul.recent li .muted{grid-column:1/-1;grid-row:2}
-  ul.recent li .acts{grid-column:1/-1;grid-row:3}
-}
-ul.reqs li{grid-template-columns:minmax(0,1fr) auto}
-ul.reqs .who{grid-column:1/-1;font-weight:600}
-ul.reqs .who a{font-weight:400;margin-left:6px}
-ul.reqs .what{grid-column:1/-1;color:var(--muted);font-size:.86rem}
-ul.reqs .note{grid-column:1/-1;font-size:.86rem;font-style:italic}
-ul.reqs .st-new{color:var(--palash);font-weight:600}
-#reqSum.has{color:var(--palash);font-weight:600}
+/* Property switch and tabs */
+.seg{display:flex;gap:4px;padding:4px;margin:14px 0 0;background:var(--paper);border:1px solid var(--line);border-radius:999px}
+.seg button{flex:1 1 0;font:inherit;font-size:.9rem;border:0;background:none;color:var(--muted);padding:7px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--forest);color:var(--paper);font-weight:600}
+.tabs{display:flex;gap:4px;margin:12px 0 0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4;background:var(--bg)}
+.tabs button{font:inherit;font-weight:500;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);padding:10px 12px 8px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.tabs button[aria-selected=true]{color:var(--forest);border-bottom-color:var(--forest);font-weight:600}
+.tabs #tab-new{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+.badge{background:var(--palash);color:#fff;border-radius:999px;font-size:.75rem;font-weight:600;padding:1px 7px;line-height:1.4}
+.badge:empty{display:none}
+.tools{font-size:.84rem;margin:10px 0 0;color:var(--muted)}
+.tools a{color:var(--forest)}
+/* Filters */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:var(--paper)}
+.chips button .n{opacity:.7;margin-left:4px}
+.chips button.alert:not([aria-pressed=true]){border-color:var(--palash);color:var(--palash);font-weight:600}
+.find{display:flex;gap:8px;margin:14px 0 8px}
+.find input{flex:1 1 auto}
+.find select{width:auto;flex:0 0 auto}
+.listHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px}
+.listHead .hint{margin:0}
+/* Cards */
+ul.cards{list-style:none;margin:0;padding:0}
+ul.cards li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;display:grid;gap:4px;font-size:.92rem}
+ul.cards li.flash{animation:flash 2s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--palash)}100%{box-shadow:none}}
+ul.cards li.follow{border-left:4px solid var(--palash)}
+ul.cards .r1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+ul.cards .r1 .grow{flex:1 1 auto}
+ul.cards .r1 b{font-weight:600}
+ul.cards .r1 a{color:var(--forest)}
+ul.cards .ref{color:var(--forest);font-weight:600;font-variant-numeric:tabular-nums}
+ul.cards .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.cards .what{color:var(--ink)}
+ul.cards .meta{color:var(--muted);font-size:.84rem}
+ul.cards .meta .late{color:var(--warn);font-weight:600}
+ul.cards .note{font-size:.88rem;font-style:italic}
+ul.cards .foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+ul.cards .foot .grow{flex:1 1 auto;font-size:.84rem;color:var(--muted)}
+ul.cards select{width:auto;padding:5px 8px;font-size:.86rem}
+ul.cards .link{font:inherit;font-size:inherit;background:none;border:0;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
+.tag{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:1px 7px;border-radius:4px;background:color-mix(in srgb,var(--forest) 14%,var(--paper));color:var(--forest)}
+.tag.tag-resort{background:color-mix(in srgb,var(--palash) 16%,var(--paper));color:var(--palash)}
+.pill{font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--palash);color:#fff}
+.st-confirmed{color:var(--ok);font-weight:600}
+.st-cancelled,.st-declined{color:var(--warn)}
+.st-new{color:var(--palash);font-weight:600}
+.month{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.month h3{margin:0;font-size:1.3rem;color:var(--forest)}
+.month span{font-size:.84rem;color:var(--muted)}
+.more{display:block;margin:10px auto 0}
+.empty{text-align:center;color:var(--muted);padding:28px 0}
 .editing{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--forest);color:var(--paper);padding:8px 16px;border-radius:999px;font-size:.9rem;z-index:6}
 @media (max-width:520px){
@@ -155,30 +188,44 @@ ul.reqs .st-new{color:var(--palash);font-weight:600}
       <div class="who"><span id="who"></span><br><button class="btn small" id="logout" type="button">Sign out</button></div>
     </div>
 
-    <p class="banner" id="placeholderBanner" hidden><strong>Placeholder prices.</strong> Some rates, add-ons and terms are not confirmed yet. Check the total before you send.</p>
+    <div class="seg" id="propSwitch" role="group" aria-label="Show property" hidden></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-req" data-tab="req" aria-controls="panel-req">Requests <span class="badge" id="reqBadge"></span></button>
+      <button type="button" role="tab" id="tab-pkg" data-tab="pkg" aria-controls="panel-pkg">Packages <span class="badge" id="pkgBadge"></span></button>
+      <button type="button" role="tab" id="tab-new" data-tab="new" aria-controls="panel-new">+ New package</button>
+    </nav>
+    <p class="tools"><a id="todayLink" href="/package/today"><b>Today</b> ↗</a> · <a id="calLink" href="/package/calendar">Rate calendar ↗</a> · <a id="b2bLink" href="/package/b2b">B2B rates ↗</a> · <a id="partnersLink" href="/package/partners">Partners ↗</a></p>
 
+
+
+    <section id="panel-req" role="tabpanel" aria-labelledby="tab-req" hidden>
+      <div class="listHead"><p class="hint" id="reqHint">Loading…</p><button class="btn small" type="button" id="reqRefresh">Refresh</button></div>
+      <div class="chips" id="reqChips" role="group" aria-label="Show requests"></div>
+      <ul class="cards" id="reqList"></ul>
+      <button class="btn small more" type="button" id="reqMore" hidden>Load older requests</button>
+    </section>
+
+    <section id="panel-pkg" role="tabpanel" aria-labelledby="tab-pkg" hidden>
+      <div class="find">
+        <input id="pkgSearch" type="search" placeholder="Search guest name or Ref" aria-label="Search packages" autocomplete="off">
+        <select id="pkgFilter" aria-label="Made by"><option value="all">Everyone's</option><option value="mine">Mine</option></select>
+      </div>
+      <div class="chips" id="pkgTime" role="group" aria-label="Which stays"></div>
+      <div class="chips" id="pkgStatus" role="group" aria-label="Status"></div>
+      <div class="listHead"><p class="hint" id="pkgHint">Loading…</p><button class="btn small" type="button" id="pkgRefresh">Refresh</button></div>
+      <div id="pkgList"></div>
+      <button class="btn small more" type="button" id="pkgMore" hidden>Load older packages</button>
+    </section>
+
+    <section id="panel-new" role="tabpanel" aria-labelledby="tab-new" hidden>
+    <p class="banner" id="placeholderBanner" hidden><strong>Placeholder prices.</strong> Some rates, add-ons and terms are not confirmed yet. Check the total before you send.</p>
     <p class="banner editing" id="editing" hidden><span>Editing <strong id="editingRef"></strong>. Saving updates the same link the guest has.</span>
       <button class="btn small" type="button" id="editNew">Start a new package</button></p>
-
-    <details class="card fold" id="reqCard">
-      <summary><h2>Booking requests</h2><span class="foldSum" id="reqSum">Loading…</span></summary>
-      <div class="foldBody">
-        <div class="pkgTools">
-          <select id="reqFilter" aria-label="Show requests"><option value="open">Waiting for a package</option><option value="all">All</option></select>
-          <button class="btn small" type="button" id="reqRefresh">Refresh</button>
-        </div>
-        <p class="hint" id="reqHint" style="margin:0 0 8px"></p>
-        <ul class="recent reqs" id="reqList"></ul>
-      </div>
-    </details>
 
     <form id="form" autocomplete="off">
       <div class="card">
         <h2>Property</h2>
         <label class="f">Property<select id="prop"></select></label>
-        <p class="hint"><a id="todayLink" href="/package/today"><b>Today</b>: arrivals, departures and meals ↗</a></p>
-        <p class="hint"><a id="calLink" href="/package/calendar">Open the rate calendar to change room or package rates ↗</a></p>
-        <p class="hint"><a id="b2bLink" href="/package/b2b">B2B rates for travel partners ↗</a> · <a id="partnersLink" href="/package/partners">Travel partners ↗</a></p>
       </div>
 
       <div class="card">
@@ -248,16 +295,7 @@ ul.reqs .st-new{color:var(--palash);font-weight:600}
 
       <p style="text-align:center;margin:20px 0"><button class="btn" type="button" id="reset">Start a new package</button></p>
     </form>
-
-    <div class="card" id="pkgCard">
-      <h2>Packages</h2>
-      <div class="pkgTools">
-        <select id="pkgFilter" aria-label="Show packages"><option value="all">All managers</option><option value="mine">Made by me</option></select>
-        <button class="btn small" type="button" id="pkgRefresh">Refresh</button>
-      </div>
-      <p class="hint" id="pkgHint" style="margin:0 0 8px">Loading…</p>
-      <ul class="recent" id="pkgList"></ul>
-    </div>
+    </section>
   </div>
 
   <div class="bar"><div class="wrap">
@@ -271,6 +309,7 @@ ul.reqs .st-new{color:var(--palash);font-weight:600}
 <div class="done" id="done" role="status" hidden>
   <span id="doneText"></span>
   <button class="btn small primary" type="button" id="doneNew">Start a new package</button>
+  <button class="btn small" type="button" id="doneList">See in Packages</button>
   <button class="btn small" type="button" id="doneClose" aria-label="Close">✕</button>
 </div>
 
@@ -278,6 +317,6 @@ ul.reqs .st-new{color:var(--palash);font-weight:600}
 
 <script src="/package/rates.js?v=3"></script>
 <script src="/package/package-core.js?v=5"></script>
-<script src="/package/generator.js?v=4"></script>
+<script src="/package/generator.js?v=5"></script>
 </body>
 </html>

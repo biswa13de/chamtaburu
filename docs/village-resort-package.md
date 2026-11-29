@@ -123,11 +123,11 @@ To change a password: delete the user, add it again with the new password, and u
 - Only signed-in manager numbers can create quotes. The guest page only shows UPI details and contact numbers from `rates.js`, so even a bad quote can't redirect payment.
 - Old long `#q=` links sent before v2 still open.
 - Scripts in `public/package`, `public/menu` and `public/partners` are served `no-cache`, so an edit to `rates.js` reaches every phone on its next visit. (Before 2026-10-26 they were cached for a year; the `?v=2` on the script tags got phones holding those old copies onto the new files.)
-- The Packages list shows the latest 60. Any older quote still opens at `/p/<code>` from its Ref.
+- The Packages tab loads the latest 60, and **Load older packages** 60 more each time (search looks only through what's loaded). Any quote still opens at `/p/<code>` from its Ref.
 
 ### Rate calendar (2026-11-07)
 
-Managers change room rates, availability and package rates at **`/package/calendar`** (also linked under Property in the generator). Same sign-in as the generator: a manager signed in there is signed in here.
+Managers change room rates, availability and package rates at **`/package/calendar`** (also linked at the top of the generator). Same sign-in as the generator: a manager signed in there is signed in here.
 
 - **Room rates**: one row per room type. The Village has three: **Cottage** (one rate for all seven), **First-floor room T1** (108 / 111, "First-floor Triple Room" on the website) and **T2** (109 / 110, "First-floor Double Room"). The Resort has its five rooms, with an AC rate where the room has AC. Tap dates (or **Fri & Sat**, **Sun – Thu**, **Whole month**, or tap first and last date), type the rate, **Save**. **Back to normal rate** undoes a date (it leaves availability alone).
 - **Availability** (2026-11-21): per room type, how many rooms are left to sell each night. Each date shows "3 left of 4", or **Sold out**. Tap dates, then use − / + and **Save**, or tap **Sold out** (0 left) to save at once. **All rooms open** undoes a date. Rates and availability are saved separately, so changing one never resets the other. How many rooms each type has is set under **Normal rates** (**Rooms**): the Village starts at Cottage 4, AC Cottage 3, T1 2, T2 2; the Resort's counts aren't recorded, so they start empty. Until a type has a count, Availability can only mark its dates sold out or open.
@@ -153,13 +153,22 @@ Guests can **request to book** on the website: `/book` on both sites, linked as 
 
 Each request is saved to Firestore `bookingRequests/<code>` (anyone can create one in exactly the expected shape, as status `new`; only managers can read them, since they hold the guest's number). The office is emailed about it within a few minutes by a Google Apps Script that reads new requests (`scripts/request-alerts/README.md`; it replaced Formspree on 2026-11-27), and the guest can also message it on WhatsApp. The Contact page's enquiry form saves its enquiries here too (`src: "contact"`), shown in the list as *Contact form enquiry*. If saving fails, the guest is offered WhatsApp instead.
 
-In the Package Generator, **Booking requests** (above the form) lists them, opening by itself when one is waiting:
+In the Package Generator, the **Requests** tab lists them, with a badge counting those waiting (status **New**):
 
 1. Check availability, including Booking.com.
 2. **Make package** fills in property, guest, number, dates, a row per room type with how many and AC, and the guests (shared out over the rooms; check them), ticks the extras as add-ons (cars sized for the group: up to 4 people a 5-seater, up to 8 a 9-seater; check it), and picks the all-meals package if they asked for meals, otherwise Room only as the website priced it.
 3. Send the package as usual. Sending marks the request **Package sent** with the package's code. Otherwise set **Booked** or **Declined** in its status box.
 
 The guest then pays the advance from the package page (**Pay online** for the Village).
+
+### Generator layout (2026-11-29)
+
+The generator has three tabs under a property switch (**Both / Eco Village / Eco Resort**, shown to managers with both; it filters both lists and points the Today, rate calendar and B2B links at that property). The phone remembers the last tab and property.
+
+- **Requests**: cards with the property, guest, rooms, dates, guests, extras and note; chips for New, Package sent, Booked, Declined and All. A request answered by a package links to it.
+- **Packages**: search by guest name or Ref; chips for Upcoming stays (check-out today or later, soonest first), **Follow up**, Past and All, and for status. Grouped by month of check-in, with each month's confirmed count and total. A package made from a request links back to it.
+  - **Follow up** (and the tab's badge): still **Sent**, check-in today or later, and sent 2 or more days ago or past its *valid until* date (`FOLLOW_DAYS` in `generator.js`). **Remind** opens WhatsApp to the guest with a short nudge and the same link.
+- **New package**: the form, unchanged. It reads **Editing CEV-…** while it holds a saved package. After Send or Copy, **See in Packages** shows that package.
 
 ### Minimum stay (2026-11-21)
 

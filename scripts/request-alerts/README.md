@@ -6,7 +6,7 @@ stopped at 50 a month.
 
 How it works: the website's `/book` page and Contact page enquiry form save
 every request to Firestore `bookingRequests` (`src/lib/bookingRequest.ts`). The
-Package Generator lists them under **Booking requests**. This script, running
+Package Generator lists them under **Requests**. This script, running
 in the Firebase project owner's Google account, posts each new one to a
 Telegram group (if set up), emails it to `info@chamtaburu.in` and adds it to
 the Sheet:
