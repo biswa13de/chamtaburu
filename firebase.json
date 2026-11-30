@@ -4,6 +4,7 @@
 
   "//firestore": "Firestore holds package-generator quotes, rates, travel partners and the website's booking requests; firestore.rules says who can read and write each. Rules are deployed by hand: firebase deploy --only firestore:rules.",
   "//cache": "Vite's own assets are content-hashed, so a year-long immutable cache is right for them. The hand-written scripts in public/package, public/menu and public/partners are not: their names never change, so they get no-cache (the browser re-checks each visit and only downloads when the file changed), listed after the immutable rule so it wins. Fonts under /menu/fonts keep the long cache.",
+  "//404": "No catch-all rewrite: an address with no file gets Firebase's own 404, which serves /404.html with a real 404 status. A rewrite to /404.html answered 200, so Google saw missing pages as 'soft 404s'.",
   "firestore": { "rules": "firestore.rules" },
 
   "hosting": [
@@ -14,8 +15,7 @@
       "cleanUrls": true,
       "trailingSlash": false,
       "rewrites": [
-        { "source": "/p/*", "destination": "/package/view.html" },
-        { "source": "**", "destination": "/404.html" }
+        { "source": "/p/*", "destination": "/package/view.html" }
       ],
       "headers": [
         {
@@ -54,8 +54,7 @@
       "cleanUrls": true,
       "trailingSlash": false,
       "rewrites": [
-        { "source": "/p/*", "destination": "/package/view.html" },
-        { "source": "**", "destination": "/404.html" }
+        { "source": "/p/*", "destination": "/package/view.html" }
       ],
       "headers": [
         {
