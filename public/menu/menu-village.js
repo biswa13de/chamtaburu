@@ -1,5 +1,10 @@
+/* The village menu as built into the website: the starting values for
+ * /package/menu-editor, and what /menu shows until a manager saves the
+ * menu (Firestore menus/village) or when it can't be loaded. menu-store.js
+ * reads it. Items: [name, portion?, price, type]. */
+(function(){
 const V="veg",E="egg",N="nonveg";
-window.MENU=[
+(window.MENU_SEED=window.MENU_SEED||{}).village=[
  {id:"package",t:"Package meals",note:"Our simplest option: a complete day's meals, planned by our kitchen.",feature:true,items:[
   ["Veg meal package",650,V],["Non-veg meal package",700,N]]},
  {
@@ -137,3 +142,4 @@ window.MENU=[
     ["Hot milk",60,V]
   ]}
 ];
+})();

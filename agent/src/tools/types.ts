@@ -1,5 +1,6 @@
 import type { LiveRates } from '../rates.ts';
 import type { SiteKey } from '../knowledge.ts';
+import type { Menu } from '../menu.ts';
 
 /** A button shown under the assistant's reply, built from a tool's result. */
 export type Action =
@@ -34,6 +35,8 @@ export interface Deps {
   saveBookingRequest(doc: BookingRequestDoc): Promise<string>;
   /** Tells the office's alert script (Telegram + email) about a new request. */
   notifyRequest(code: string): Promise<void>;
+  /** The food menu managers saved (Firestore menus/<site>); null or absent = the built-in one. */
+  loadMenu?(site: SiteKey): Promise<Menu | null>;
   now(): Date;
 }
 

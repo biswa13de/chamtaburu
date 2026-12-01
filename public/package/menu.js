@@ -1,10 +1,11 @@
 /*
- * /package/menu — the package menu (rates.js `menu`) as a page to share:
+ * /package/menu — the package menu as a page to share (the one managers save
+ * in /package/menu-editor, else the built-in one: /menu/menu-store.js):
  * Share (the phone's share sheet, else WhatsApp), Copy menu as text (for a
  * WhatsApp chat) and Save as PDF (one A4 page). The property comes from
  * ?p=village|resort, else the site it is opened on, as on /menu.
  */
-(function () {
+(async function () {
   const C = window.PACKAGE_CONFIG;
   const P = window.PKG;
   const $ = (id) => document.getElementById(id);
@@ -12,7 +13,7 @@
   const asked = new URLSearchParams(location.search).get("p");
   const key = C.properties[asked] ? asked : location.hostname.indexOf("resort.") === 0 ? "resort" : "village";
   const prop = C.properties[key];
-  const menu = C.menu;
+  const menu = window.MENUS.pkgMeals(await window.MENUS.forGuests(key));
 
   document.title = `Package Menu · ${prop.name}`;
   $("propTag").textContent = `${prop.name} · home-style food, cooked fresh in our kitchen.`;

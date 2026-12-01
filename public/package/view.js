@@ -25,6 +25,9 @@
     q = null;
   }
   const prop = q && C.properties[q.p];
+  // The package menu as managers last saved it (/package/menu-editor), like the
+  // payment details: read live, so a corrected menu reaches packages already sent.
+  const pkgMenu = q && q.mn && window.MENUS.SITES.includes(q.p) ? window.MENUS.pkgMeals(await window.MENUS.forGuests(q.p)) : null;
 
   // Anyone can create a quote document or hand-edit an old link, so coerce every
   // field to the type it should be before it gets near the page. Numbers and
@@ -125,7 +128,7 @@
     ${q.ev.map(eventCard).join("")}
     ${q.ft.length ? `<div class="card"><h2>Your cottage</h2>${list(q.ft)}</div>` : ""}
     ${q.inc.length ? `<div class="card"><h2>Included</h2>${list(q.inc)}</div>` : ""}
-    ${q.mn && C.menu ? menuCard(C.menu) : ""}
+    ${q.mn && pkgMenu && pkgMenu.meals.length ? menuCard(pkgMenu) : ""}
     ${q.exc.length ? `<div class="card"><h2>Not included</h2>${list(q.exc)}</div>` : ""}
 
     <div class="card">

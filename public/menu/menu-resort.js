@@ -1,5 +1,10 @@
+/* The resort menu as built into the website: the starting values for
+ * /package/menu-editor, and what /menu shows until a manager saves the
+ * menu (Firestore menus/resort) or when it can't be loaded. menu-store.js
+ * reads it. Items: [name, portion?, price, type]. */
+(function(){
 const V="veg",E="egg",N="nonveg";
-window.MENU=[
+(window.MENU_SEED=window.MENU_SEED||{}).resort=[
  {id:"package",t:"Package meals",note:"Our simplest option: a complete day's meals, planned by our kitchen.",feature:true,items:[
   ["Veg meal package",550,V],["Non-veg meal package",650,N]]},
  {id:"breakfast",t:"Breakfast",note:"Served 7:30 – 10:30 am",items:[
@@ -39,3 +44,4 @@ window.MENU=[
  {id:"drinks",t:"Hot drinks",items:[
   ["Tea",30,V],["Coffee",40,V],["Hot milk",60,V]]}
 ];
+})();

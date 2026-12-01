@@ -54,18 +54,19 @@ guest on WhatsApp in one tap.
 
 ## Build status — v2: short links (2026-10-26)
 
-| Piece                                                    | What it is                                                                                                                  |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/package` → `public/package/index.html`, `generator.js` | Manager page: SMS sign-in, form, live price, Copy / Preview / Send on WhatsApp                                              |
-| `public/package/auth.js`                                 | Firebase phone sign-in (SDK from gstatic, invisible reCAPTCHA)                                                              |
-| `/p/<code>` → `view.html`, `view.js`                     | Guest page the WhatsApp link opens: breakdown, inclusions, pay + confirm buttons                                            |
-| `/package/menu` → `menu.html`, `menu.js`                 | The package menu to share: Share, Copy menu as text (for WhatsApp), Save as PDF (one A4 page)                               |
-| `/package/calendar` → `calendar.html`, `calendar.js`     | The rate calendar: room rates, availability (rooms left, sold out) and package rates by date (see "Rate calendar" below)    |
-| `/package/today` → `today.html`, `today.js`              | The day sheet for staff: arrivals, departures, stays, meal counts (see "Today, and rooms held by confirmed packages" below) |
-| `public/package/rates.js`                                | **The one file to edit** for prices — rates, meals, add-ons, GST, advance, UPI, approved contact numbers                    |
-| Firestore `managers` collection                          | Who may sign in (Firebase console, not in the repo)                                                                         |
-| `public/package/package-core.js`                         | Shared price maths + saving / loading quotes                                                                                |
-| `firestore.rules`                                        | Who may do what with saved quotes (read one by code; managers create; no more)                                              |
+| Piece                                                         | What it is                                                                                                                                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/package` → `public/package/index.html`, `generator.js`      | Manager page: SMS sign-in, form, live price, Copy / Preview / Send on WhatsApp                                                             |
+| `public/package/auth.js`                                      | Firebase phone sign-in (SDK from gstatic, invisible reCAPTCHA)                                                                             |
+| `/p/<code>` → `view.html`, `view.js`                          | Guest page the WhatsApp link opens: breakdown, inclusions, pay + confirm buttons                                                           |
+| `/package/menu` → `menu.html`, `menu.js`                      | The package menu to share: Share, Copy menu as text (for WhatsApp), Save as PDF (one A4 page)                                              |
+| `/package/calendar` → `calendar.html`, `calendar.js`          | The rate calendar: room rates, availability (rooms left, sold out) and package rates by date (see "Rate calendar" below)                   |
+| `/package/today` → `today.html`, `today.js`                   | The day sheet for staff: arrivals, departures, stays, meal counts (see "Today, and rooms held by confirmed packages" below)                |
+| `/package/menu-editor` → `menu-editor.html`, `menu-editor.js` | The menu editor: package menu, package prices and the à la carte menu, live on the website without a code change (see "Menu editor" below) |
+| `public/package/rates.js`                                     | **The one file to edit** for prices — rates, meals, add-ons, GST, advance, UPI, approved contact numbers                                   |
+| Firestore `managers` collection                               | Who may sign in (Firebase console, not in the repo)                                                                                        |
+| `public/package/package-core.js`                              | Shared price maths + saving / loading quotes                                                                                               |
+| `firestore.rules`                                             | Who may do what with saved quotes (read one by code; managers create; no more)                                                             |
 
 Also: `/package` and `/p/` are `Disallow`ed in `robots.txt` and both pages are `noindex`. The guest page has a WhatsApp preview card (property photo + "Your stay package").
 
@@ -147,11 +148,29 @@ One-time, after merging: deploy the rules with `firebase deploy --only firestore
 
 To try the room pages locally without Firestore, build with `VITE_RATES_URL=/test-rates.json` and put a document in that shape in `dist/<site>/`. `/package/calendar.html?demo` on localhost shows the calendar without signing in or saving.
 
+### Menu editor (2026-12-01)
+
+Managers change the food menus at **`/package/menu-editor`** (linked as **Menu editor** at the top of the generator, next to the rate calendar). Same sign-in as the generator. Per property:
+
+- **Package menu**: the package prices (Veg ₹650 / Non-veg ₹700 at the Village, **per person per day**: the line under the prices is editable), the meals with their times, the dishes in each meal and what comes with them, and the note under the menu.
+- **À la carte**: sections (Breakfast, Thali, Posto specials…), and in each the dishes with portion, price and Veg / Egg / Non-veg; the meal times strip. **Find a dish** filters every section ("chicken").
+- Untick **Available** to hide a dish from guests without deleting it (an ingredient ran out); tick it again to bring it back.
+- Add, remove and reorder (↑ ↓) dishes, meals and sections. Deleting a whole section or meal takes a second tap.
+- Nothing reaches guests until **Review & save**, which lists every change in words ("Thali: “Chicken thali” ₹260 → ₹280", "removed section “Starters” and its 11 dishes") and refuses to save a dish without a name or price. **Undo all** throws away unsaved changes; leaving with unsaved changes asks first.
+
+Who reads it: `/menu` (both dropdowns), `/package/menu` (the menu to share), the guest's package page ("Your meals") and the chat assistant (within 5 minutes). A change shows at once, without a code change or deploy.
+
+How it's stored: Firestore `menus/village` and `menus/resort`, one `data` field with the whole menu as JSON (shape in `public/menu/menu-store.js`), plus who saved it and when. Anyone can read them; `firestore.rules` lets a manager save only the properties in their `props`. A save only goes through if nobody else saved since the page loaded.
+
+**Switching it on:** until the first save there is no document, and every page shows the menu built into the website: `public/menu/menu-village.js` / `menu-resort.js` (prices and à la carte) and `rates.js` `menu` (the package meals). The editor starts from that menu, so the first save carries it over; after that, edit menus only in the editor (those files stay as the fallback if the database can't be reached). The Village and the Resort each get their own package menu from the first save.
+
+One-time, after merging: deploy the rules with `firebase deploy --only firestore:rules`, and the chat function with `firebase deploy --only functions:chat-agent` so it reads the saved menu. `/package/menu-editor.html?demo` on localhost shows the editor without signing in or saving.
+
 ### Booking requests (2026-11-08)
 
 Guests can **request to book** on the website: `/book` on both sites, linked as **Request to book** from room cards, cottage pages and the home page. They pick one or more rooms (several room types, each with how many: a named Village cottage is one, a first-floor type up to 2, a Resort type up to 5) and dates, see the live price (and sold-out dates) from the rate calendar, add guests, name, WhatsApp number, any **extras** (car pickup / drop, sightseeing tours, all meals, bonfire, room decoration; `src/content/extras.ts`, ids matching the add-ons in `rates.js`) and a note, and send. **Nothing is paid on the website**: rooms are also sold on Booking.com and by phone, so a manager checks availability first.
 
-Each request is saved to Firestore `bookingRequests/<code>` (anyone can create one in exactly the expected shape, as status `new`; only managers can read them, since they hold the guest's number). The office is emailed about it within a few minutes by a Google Apps Script that reads new requests (`scripts/request-alerts/README.md`; it replaced Formspree on 2026-11-27), and the guest can also message it on WhatsApp. The Contact page's enquiry form saves its enquiries here too (`src: "contact"`), shown in the list as *Contact form enquiry*. If saving fails, the guest is offered WhatsApp instead.
+Each request is saved to Firestore `bookingRequests/<code>` (anyone can create one in exactly the expected shape, as status `new`; only managers can read them, since they hold the guest's number). The office is emailed about it within a few minutes by a Google Apps Script that reads new requests (`scripts/request-alerts/README.md`; it replaced Formspree on 2026-11-27), and the guest can also message it on WhatsApp. The Contact page's enquiry form saves its enquiries here too (`src: "contact"`), shown in the list as _Contact form enquiry_. If saving fails, the guest is offered WhatsApp instead.
 
 In the Package Generator, the **Requests** tab lists them, with a badge counting those waiting (status **New**):
 
@@ -167,7 +186,7 @@ The generator has three tabs under a property switch (**Both / Eco Village / Eco
 
 - **Requests**: cards with the property, guest, rooms, dates, guests, extras and note; chips for New, Package sent, Booked, Declined and All. A request answered by a package links to it.
 - **Packages**: search by guest name or Ref; chips for Upcoming stays (check-out today or later, soonest first), **Follow up**, Past and All, and for status. Grouped by month of check-in, with each month's confirmed count and total. A package made from a request links back to it.
-  - **Follow up** (and the tab's badge): still **Sent**, check-in today or later, and sent 2 or more days ago or past its *valid until* date (`FOLLOW_DAYS` in `generator.js`). **Remind** opens WhatsApp to the guest with a short nudge and the same link.
+  - **Follow up** (and the tab's badge): still **Sent**, check-in today or later, and sent 2 or more days ago or past its _valid until_ date (`FOLLOW_DAYS` in `generator.js`). **Remind** opens WhatsApp to the guest with a short nudge and the same link.
 - **New package**: the form, unchanged. It reads **Editing CEV-…** while it holds a saved package. After Send or Copy, **See in Packages** shows that package.
 
 ### Minimum stay (2026-11-21)

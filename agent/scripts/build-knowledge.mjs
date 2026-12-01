@@ -5,11 +5,15 @@
  *   src/content/*.ts        rooms, cottages, policies, sightseeing, extras
  *   public/package/rates.js check-in / check-out, room sizes, meal plans, menu
  *   agent/knowledge/faq.md  answers we write by hand (owner checks them)
+ *   public/menu/*.js        the built-in food menus (menu-store.js `seed`): the
+ *                           assistant's fallback when the saved menu
+ *                           (Firestore menus/<site>) can't be read
  *
  * Writes agent/src/knowledge/<site>.json (not in git; rebuilt by `npm run build`):
  *   site   the property's public details (name, WhatsApp, address, times)
  *   rooms  what can be booked, with its rate-calendar row (for the tools)
  *   text   the knowledge as plain text, for the model's instructions
+ *   menu   the built-in food menu (src/menu.ts formats it, or the saved one)
  *
  * The content files are TypeScript; Vite (already in the website's
  * devDependencies) loads them, as scripts/validate-content.mjs does.
@@ -42,6 +46,22 @@ function loadRatesJs() {
   if (!config?.properties?.village || !config?.properties?.resort)
     throw new Error('rates.js did not define PACKAGE_CONFIG.properties');
   return config;
+}
+
+// The built-in menus exactly as the website builds them: rates.js, the two
+// menu-<site>.js files and menu-store.js, run as the browser would.
+function loadBuiltInMenus() {
+  const sandbox = { window: {}, crypto: globalThis.crypto };
+  for (const f of [
+    'public/package/rates.js',
+    'public/menu/menu-village.js',
+    'public/menu/menu-resort.js',
+    'public/menu/menu-store.js',
+  ])
+    vm.runInNewContext(readFileSync(join(repo, f), 'utf8'), sandbox);
+  const M = sandbox.window.MENUS;
+  if (!M) throw new Error('menu-store.js did not define MENUS');
+  return { village: M.seed('village'), resort: M.seed('resort') };
 }
 
 const lines = (...xs) =>
@@ -78,12 +98,13 @@ async function main() {
     await server.close();
   }
   const rates = loadRatesJs();
+  const menus = loadBuiltInMenus();
   const faqPath = join(agentDir, 'knowledge', 'faq.md');
   const faq = existsSync(faqPath) ? readFileSync(faqPath, 'utf8').trim() : '';
 
   mkdirSync(outDir, { recursive: true });
   for (const key of ['village', 'resort']) {
-    const pack = buildSite(key, content, rates, faq);
+    const pack = { ...buildSite(key, content, rates, faq), menu: menus[key] };
     writeFileSync(join(outDir, `${key}.json`), JSON.stringify(pack, null, 2) + '\n');
     console.log(`[knowledge] ${key}: ${pack.rooms.length} rooms, ${pack.text.length} characters`);
   }
@@ -202,18 +223,6 @@ function buildSite(key, content, rates, faq) {
         r.details || null,
       ),
     ),
-    '',
-    '## Food',
-    'Meal plans: Room only (as above), or a package with all meals (breakfast, lunch, evening snacks, dinner), Non-AC or AC. The team quotes package prices.',
-    'The package menu:',
-    ...rates.menu.meals.map((m) =>
-      lines(
-        `- ${m.name} (${m.time})${m.items.length ? ':' : ''}`,
-        ...m.items.map(([name, desc, kind]) => `  - ${name}: ${desc} [${kind}]`),
-      ),
-    ),
-    rates.menu.note,
-    'A full à la carte menu is on the website at /menu.',
     '',
     '## Car hire and bonfire prices (confirmed; quote them as they are, no GST on these)',
     'Per car, for the whole trip, not per person.',

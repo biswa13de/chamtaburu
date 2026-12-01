@@ -91,7 +91,9 @@ export async function respond(opts: {
   };
   const toolsUsed: string[] = [];
   const contents: Content[] = [...opts.history, { role: 'user', parts: [{ text: opts.message }] }];
-  const instruction = systemInstruction(opts.site, opts.deps.now());
+  // The saved food menu, if the connection has one; a failed read falls back to the built-in menu.
+  const menu = opts.deps.loadMenu ? await opts.deps.loadMenu(opts.site).catch(() => null) : null;
+  const instruction = systemInstruction(opts.site, opts.deps.now(), menu);
   let reply = '';
 
   for (let round = 0; round < MAX_ROUNDS && !reply; round++) {

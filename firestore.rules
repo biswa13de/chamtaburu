@@ -214,6 +214,23 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // Menus (public/menu/menu-store.js): the package and à la carte menu per
+    // property, edited in /package/menu-editor and read by /menu, the package
+    // pages and the chat assistant. Same rights as the rate calendar: anyone
+    // reads, the property's managers save; `data` is the whole menu as JSON.
+    match /menus/{property} {
+      allow get: if property in ['village', 'resort'];
+      allow list, delete: if false;
+      allow create, update: if isManager()
+        && property in ['village', 'resort']
+        && managesProperty(property)
+        && request.resource.data.keys().hasOnly(['data', 'updatedBy', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 100000
+        && request.resource.data.updatedBy == managerId()
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // Booking requests from the website's /book page and its Contact page
     // enquiry form (`src` "contact"), src/lib/bookingRequest.ts. A Google Apps
     // Script run by the project's owner reads new ones to email the office

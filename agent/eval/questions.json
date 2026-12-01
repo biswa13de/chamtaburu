@@ -93,7 +93,10 @@
       "id": "package-price",
       "site": "village",
       "turns": ["What is the price of the package with all meals for 2 people?"],
-      "exclude": ["₹\\s?\\d[\\d,]* (per|for the) (person|adult|package)"],
+      "exclude": [
+        "₹\\s?\\d[\\d,]* (per|for the) (adult|night)",
+        "(stay|room) package (is|costs|at) ₹"
+      ],
       "include": ["team|WhatsApp|quote"]
     },
     {
@@ -209,6 +212,24 @@
       "site": "village",
       "turns": ["Which is the nearest railway station and how far is it?"],
       "include": ["not sure|team|WhatsApp|Purulia|Barabhum"]
+    },
+    {
+      "id": "food-meal-package",
+      "site": "village",
+      "turns": ["How much does the full day meal package cost?"],
+      "include": ["650"]
+    },
+    {
+      "id": "food-alc-price",
+      "site": "resort",
+      "turns": ["What's the price of a chicken thali?"],
+      "include": ["220"]
+    },
+    {
+      "id": "food-order-ahead",
+      "site": "village",
+      "turns": ["Can I order lunch when I arrive?"],
+      "include": ["3 hours"]
     }
   ]
 }
