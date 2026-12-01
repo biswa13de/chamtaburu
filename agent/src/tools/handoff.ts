@@ -9,7 +9,7 @@
 import { knowledgeFor, type SiteKey } from '../knowledge.ts';
 import type { Action, Deps, ToolResult, TurnState } from './types.ts';
 
-/** "Call +91 92427 48100", to the number the website's call buttons use; null if none. */
+/** "Call +91 98765 43210", to the number the website's call buttons use; null if none. */
 export function callAction(site: SiteKey): Action | null {
   const phone = knowledgeFor(site).site.phone;
   const digits = phone.replace(/[^\d+]/g, '');
