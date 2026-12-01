@@ -1162,7 +1162,7 @@
       const soon = until(x.ci);
       return `<li data-code="${P.esc(x.code)}">
         <div class="r1">${tag(x.p)}<b class="grow">${P.esc(x.name)} <a href="https://wa.me/${P.esc(x.phone)}" target="_blank" rel="noopener">${P.esc(P.prettyPhone(x.phone))}</a></b><span class="meta">${P.esc(agoTime(x.created))}</span></div>
-        <div class="what">${x.src === "contact" ? "Contact form enquiry · " : ""}${P.esc(roomsText)}</div>
+        <div class="what">${x.src === "contact" ? "Contact form enquiry · " : x.src === "chat" ? "From the chat assistant · " : ""}${P.esc(roomsText)}</div>
         <div class="what">${P.esc(stay)}</div>
         ${x.extras.length ? `<div class="meta">Also: ${P.esc(x.extras.map((id) => extraName(x.p, id)).join(", "))}</div>` : ""}
         ${x.note ? `<div class="note">“${P.esc(x.note)}”</div>` : ""}

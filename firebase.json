@@ -7,6 +7,27 @@
   "//404": "No catch-all rewrite: an address with no file gets Firebase's own 404, which serves /404.html with a real 404 status. A rewrite to /404.html answered 200, so Google saw missing pages as 'soft 404s'.",
   "firestore": { "rules": "firestore.rules" },
 
+  "//functions": "The guest chat assistant (agent/, docs in agent/docs). Deployed by hand, not by GitHub Actions: firebase deploy --only functions:chat-agent. The build first regenerates its knowledge pack from the website's content.",
+  "functions": [
+    {
+      "source": "agent",
+      "codebase": "chat-agent",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.local",
+        ".dev.env",
+        "test/**",
+        "eval/**",
+        "docs/**",
+        "knowledge/*.md",
+        "scripts/**"
+      ],
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+    }
+  ],
+
   "hosting": [
     {
       "target": "village",
@@ -15,6 +36,7 @@
       "cleanUrls": true,
       "trailingSlash": false,
       "rewrites": [
+        { "source": "/api/chat", "function": { "functionId": "chat", "region": "asia-south1" } },
         { "source": "/p/*", "destination": "/package/view.html" }
       ],
       "headers": [
@@ -54,6 +76,7 @@
       "cleanUrls": true,
       "trailingSlash": false,
       "rewrites": [
+        { "source": "/api/chat", "function": { "functionId": "chat", "region": "asia-south1" } },
         { "source": "/p/*", "destination": "/package/view.html" }
       ],
       "headers": [
