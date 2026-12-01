@@ -666,6 +666,9 @@
   const tripCodes = (own) => [...tripLegs, { code: own, ci: $("ci").value }]
     .sort((a, b) => (a.ci < b.ci ? -1 : a.ci > b.ci ? 1 : 0)).map((l) => l.code);
 
+  // rates.js `inclusions` line that only applies to a meal plan.
+  const MEALS_LINE = /^meals as per the selected plan\.?$/i;
+
   function quoteData() {
     const st = state();
     const r = result;
@@ -681,7 +684,8 @@
       rm: roomsText(), // the rooms in a line, for a trip's message and page
       ...(tripLegs.length && saved ? { tr: tripCodes(saved.code) } : {}), // a trip: every part's code
       ev: events().map((ev) => ev.id), // the guest page shows each one's card
-      inc: lines("inclusions"), exc: lines("exclusions"), note: $("note").value.trim(),
+      // Room only has no meal plan, so that default line would mislead.
+      inc: lines("inclusions").filter((x) => r.pkg || !MEALS_LINE.test(x)), exc: lines("exclusions"), note: $("note").value.trim(),
     };
   }
 

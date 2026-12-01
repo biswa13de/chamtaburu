@@ -100,7 +100,12 @@ async function main() {
   const rates = loadRatesJs();
   const menus = loadBuiltInMenus();
   const faqPath = join(agentDir, 'knowledge', 'faq.md');
-  const faq = existsSync(faqPath) ? readFileSync(faqPath, 'utf8').trim() : '';
+  // The file's <!-- notes for editors --> aren't knowledge.
+  const faq = existsSync(faqPath)
+    ? readFileSync(faqPath, 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .trim()
+    : '';
 
   mkdirSync(outDir, { recursive: true });
   for (const key of ['village', 'resort']) {

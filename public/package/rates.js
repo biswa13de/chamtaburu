@@ -132,8 +132,8 @@ window.PACKAGE_CONFIG = {
         { id: "pahari-chaya", name: "05 Pahari Chaya", type: "cottage", tier: "cottage", rate: 5000, adults: 2, children: 1, max: 5, features: COTTAGE_FEATURES },
         { id: "jharna-neer", name: "06 Jharna Neer", type: "cottage", tier: "cottage", rate: 5000, adults: 2, children: 1, max: 5, features: COTTAGE_FEATURES },
         { id: "adivasi-aangan", name: "07 Adivasi Aangan", type: "cottage", tier: "cottage", rate: 5000, adults: 2, children: 1, max: 5, features: COTTAGE_FEATURES },
-        { id: "floor-t1", name: "First-floor room T1 (108 / 111)", tier: "room", rate: 2500, adults: 3, children: 1, max: 3 },
-        { id: "floor-t2", name: "First-floor room T2 (109 / 110)", tier: "room", rate: 2000, adults: 2, children: 1, max: 2 },
+        { id: "floor-t1", name: "First-floor Triple Room (108 / 111)", tier: "room", rate: 2500, adults: 3, children: 1, max: 3 },
+        { id: "floor-t2", name: "First-floor Double Room (109 / 110)", tier: "room", rate: 2000, adults: 2, children: 1, max: 2 },
       ],
       // The rate calendar's rows: one rate for the four non-AC cottages, one for
       // the three AC ones. `units`: how many rooms of the type there are, the

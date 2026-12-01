@@ -50,7 +50,8 @@
       l: arr(d.l).map((l) => [s(l[0]), s(l[1]), n(l[2])]),
       sub: n(d.sub), dis: n(d.dis), ov: d.ov ? 1 : 0, gp: Number(d.gp) || 0, gst: n(d.gst),
       tot: n(d.tot), ap: n(d.ap), adv: n(d.adv),
-      inc: arr(d.inc).map(s), exc: arr(d.exc).map(s), note: s(d.note), mn: d.mn ? 1 : 0, gi: d.gi ? 1 : 0, ft: arr(d.ft).map(s),
+      // Room only (no meal plan): the default "Meals as per the selected plan" line would mislead.
+      inc: arr(d.inc).map(s).filter((x) => d.mn || !/^meals as per the selected plan\.?$/i.test(x)), exc: arr(d.exc).map(s), note: s(d.note), mn: d.mn ? 1 : 0, gi: d.gi ? 1 : 0, ft: arr(d.ft).map(s),
       rs: arr(d.rs).map((x) => s(x).slice(0, 200)), // a split stay's rooms by night
       rm: s(d.rm).slice(0, 300),
       tr: arr(d.tr).filter((c) => /^[2-9A-HJKMNP-Z]{6}$/.test(c)).slice(0, 4), // a trip: every part's code
@@ -179,6 +180,22 @@
       const from = C.properties[legs[i].p], to = C.properties[l.p];
       return legs[i].co === l.ci ? `On ${P.fmtDate(l.ci)}, check out of ${from.name} by ${from.checkOut}, then check in at ${to.name} from ${to.checkIn}. Ask us if you'd like a car between the two.` : "";
     }).filter(Boolean);
+    // Car hire and tours belong to the whole trip, whichever part carries their price:
+    // listed once, with the pickup on arrival and the drop on departure.
+    const CARS = new Set((C.addons || []).filter((x) => x.group === "Car hire").map((x) => x.name));
+    const isCar = (line) => CARS.has(line[0]);
+    const day = (d) => P.fmtDate(d).replace(/ \d{4}$/, "");
+    const cars = legs.flatMap((l) => l.l.filter(isCar)).map((x) => {
+      const when = /^Pickup/i.test(x[0]) ? day(legs[0].ci) : /^Drop/i.test(x[0]) ? day(legs[legs.length - 1].co) : "";
+      return [x[0], [x[1], when].filter(Boolean).join(" · "), x[2]];
+    });
+    // Included / Not included once for the trip; a line only one property has says which.
+    const merged = (key) => {
+      const out = [];
+      legs.forEach((l) => l[key].forEach((x) => { if (!out.some((y) => y.x === x)) out.push({ x, at: legs.filter((m) => m[key].includes(x)) }); }));
+      return out.map(({ x, at }) => (at.length === legs.length ? x : `${x} (${at.map((m) => name(m).replace(/^Chamtaburu\s+/, "")).join(", ")})`));
+    };
+    const inc = merged("inc"), exc = merged("exc");
     const legTotals = (l) => {
       let t = row("Subtotal", P.inr(l.sub));
       if (l.dis > 0) t += row(l.ov ? "Special price discount" : "Discount", "− " + P.inr(l.dis));
@@ -196,15 +213,14 @@
       </div>
       ${l.rs.length ? `<div class="card"><h2>Your rooms</h2><p class="muted" style="margin:0 0 6px">You move rooms during this part. By night:</p>${list(l.rs)}</div>` : ""}
       <div class="card"><h2>Your package</h2><table class="lines">
-        ${l.l.map((x) => `<tr><td>${P.esc(x[0])}${x[1] ? `<span class="d">${P.esc(x[1])}</span>` : ""}</td><td class="amt">${P.inr(x[2])}</td></tr>`).join("")}
+        ${l.l.filter((x) => !isCar(x)).map((x) => `<tr><td>${P.esc(x[0])}${x[1] ? `<span class="d">${P.esc(x[1])}</span>` : ""}</td><td class="amt">${P.inr(x[2])}</td></tr>`).join("")}
+        ${l.l.some(isCar) ? `<tr><td>Car hire &amp; tours<span class="d">For the whole trip: see below</span></td><td class="amt">${P.inr(l.l.filter(isCar).reduce((n, x) => n + x[2], 0))}</td></tr>` : ""}
         ${legTotals(l)}
       </table></div>
       ${l.note ? `<div class="card"><h2>A note for you</h2><p style="margin:0;white-space:pre-line">${P.esc(l.note)}</p></div>` : ""}
       ${l.ev.map(eventCard).join("")}
       ${l.ft.length ? `<div class="card"><h2>Your cottage</h2>${list(l.ft)}</div>` : ""}
-      ${l.inc.length ? `<div class="card"><h2>Included</h2>${list(l.inc)}</div>` : ""}
-      ${l.mn && menus[l.p] && menus[l.p].meals.length ? menuCard(menus[l.p], l.p) : ""}
-      ${l.exc.length ? `<div class="card"><h2>Not included</h2>${list(l.exc)}</div>` : ""}`;
+      ${l.mn && menus[l.p] && menus[l.p].meals.length ? menuCard(menus[l.p], l.p) : ""}`;
     };
     const confirm = encodeURIComponent(`Hi ${q.m.n}, I'd like to confirm my trip ${refs} (${legs.map((l) => `${name(l)} ${P.fmtDate(l.ci)} → ${P.fmtDate(l.co)}`).join(", ")}).`);
     const ask = encodeURIComponent(`Hi ${q.m.n}, I have a question about my trip ${refs}.`);
@@ -219,6 +235,12 @@
         ${moves.map((m) => `<p class="move">${P.esc(m)}</p>`).join("")}
       </div>
       ${legs.map(part).join("")}
+      ${cars.length ? `<h2 class="part">For your whole trip</h2>
+      <div class="card"><h2>Car hire &amp; tours</h2><table class="lines">
+        ${cars.map((x) => `<tr><td>${P.esc(x[0])}${x[1] ? `<span class="d">${P.esc(x[1])}</span>` : ""}</td><td class="amt">${P.inr(x[2])}</td></tr>`).join("")}
+      </table><p class="muted" style="margin:8px 0 0;font-size:.85rem">Already in the part totals above.</p></div>` : `<h2 class="part">For your whole trip</h2>`}
+      ${inc.length ? `<div class="card"><h2>Included</h2>${list(inc)}</div>` : ""}
+      ${exc.length ? `<div class="card"><h2>Not included</h2>${list(exc)}</div>` : ""}
       <div class="card"><h2>Trip total</h2><table class="lines">
         ${legs.map((l) => row(P.esc(name(l)), P.inr(l.tot))).join("")}
         ${row("Total for the trip", P.inr(tot), "total")}
@@ -293,4 +315,12 @@
   $("footSite").href = "https://" + prop.domain;
   $("footSite").textContent = prop.domain;
   $("footLegal").textContent = `Prepared by ${q.m.n} · Prices in Indian Rupees${q.gp ? " · GST as shown" : ""}`;
+  // A trip's page is for both properties.
+  if (legs.length > 1) {
+    const ps = [...new Set(legs.map((l) => l.p))].map((k) => C.properties[k]);
+    $("footName").textContent = ps.map((p) => p.name).join(" & ");
+    $("footAddr").innerHTML = ps.map((p) => `<b>${P.esc(p.name.replace(/^Chamtaburu\s+/, ""))}</b>: ${P.esc(p.address)}`).join("<br>");
+    $("footSite").parentElement.innerHTML = ps.map((p) => `<a href="https://${P.esc(p.domain)}">${P.esc(p.domain)}</a>`).join(" · ");
+    if (legs.some((l) => l.gp)) $("footLegal").textContent = `Prepared by ${q.m.n} · Prices in Indian Rupees · GST as shown`;
+  }
 })();
