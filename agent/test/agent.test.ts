@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import type { GoogleGenAI } from '@google/genai';
 import { MAX_ROUNDS, respond } from '../src/agent.ts';
 import { systemInstruction } from '../src/prompt.ts';
+import { knowledgeFor } from '../src/knowledge.ts';
 import { NOW, fakeDeps } from './fixtures.ts';
 
 interface Scripted {
@@ -138,4 +139,47 @@ test('earlier turns are sent again unchanged', async () => {
     requestsSaved: 0,
   });
   assert.deepEqual(requests[0].contents.slice(0, 2), history);
+});
+
+test('food: the built-in menu, or the one managers saved (hidden dishes left out)', async () => {
+  const built = systemInstruction('village', NOW);
+  assert.match(built, /Daily meal package: .*Veg ₹650, Non-veg ₹700 per person per day/);
+  assert.match(built, /Chicken thali: ₹260 \[non-veg\]/);
+  assert.match(built, /Stay packages \(the room with all meals included\) are quoted by the team/);
+
+  const saved = structuredClone(knowledgeFor('village').menu);
+  saved.pkg.prices[0]!.price = 675;
+  const thali = saved.alc.sections.find((s) => s.title === 'Thali')!;
+  thali.items.find((i) => i.name === 'Chicken thali')!.price = 280;
+  thali.items.find((i) => i.name === 'Mutton thali')!.off = true;
+
+  const { ai, requests } = fakeAi([{ parts: [{ text: 'ok' }] }]);
+  await respond({
+    ai,
+    site: 'village',
+    history: [],
+    message: 'How much is a chicken thali?',
+    deps: fakeDeps({ loadMenu: async () => saved }),
+    requestsSaved: 0,
+  });
+  const sent = requests[0].config.systemInstruction as string;
+  assert.match(sent, /Veg ₹675/);
+  assert.match(sent, /Chicken thali: ₹280/);
+  assert.doesNotMatch(sent, /Mutton thali/);
+
+  // A failed read uses the built-in menu.
+  const { ai: ai2, requests: r2 } = fakeAi([{ parts: [{ text: 'ok' }] }]);
+  await respond({
+    ai: ai2,
+    site: 'village',
+    history: [],
+    message: 'menu?',
+    deps: fakeDeps({
+      loadMenu: async () => {
+        throw new Error('offline');
+      },
+    }),
+    requestsSaved: 0,
+  });
+  assert.match(r2[0].config.systemInstruction as string, /Chicken thali: ₹260/);
 });

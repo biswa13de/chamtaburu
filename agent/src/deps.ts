@@ -7,6 +7,7 @@ import { randomInt } from 'node:crypto';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { parseCalendar, type LiveRates } from './rates.ts';
+import { parseMenu, type Menu } from './menu.ts';
 import type { SiteKey } from './knowledge.ts';
 import type { BookingRequestDoc, Deps } from './tools/types.ts';
 
@@ -16,6 +17,8 @@ const ALERT_URL =
 const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 /** How long a read of the calendar is reused: short, so availability stays live. */
 const RATES_TTL_MS = 30_000;
+/** How long a read of the saved menu is reused: a menu change shows within this. */
+const MENU_TTL_MS = 5 * 60_000;
 
 export function db(): Firestore {
   if (!getApps().length) initializeApp();
@@ -23,6 +26,7 @@ export function db(): Firestore {
 }
 
 const ratesCache = new Map<SiteKey, { at: number; rates: LiveRates | null }>();
+const menuCache = new Map<SiteKey, { at: number; menu: Menu | null }>();
 
 export const firestoreDeps: Deps = {
   async loadRates(property) {
@@ -32,6 +36,24 @@ export const firestoreDeps: Deps = {
     const rates = snap.exists ? parseCalendar(snap.data()) : null;
     ratesCache.set(property, { at: Date.now(), rates });
     return rates;
+  },
+
+  // The menu managers saved; null before the first save, or if it can't be
+  // read (the assistant then uses the built-in menu).
+  async loadMenu(site) {
+    const hit = menuCache.get(site);
+    if (hit && Date.now() - hit.at < MENU_TTL_MS) return hit.menu;
+    let menu: Menu | null = null;
+    try {
+      const snap = await db().doc(`menus/${site}`).get();
+      const data = snap.exists ? snap.get('data') : null;
+      menu = typeof data === 'string' ? parseMenu(JSON.parse(data)) : null;
+    } catch (e) {
+      console.error('menu read failed', e);
+      return hit?.menu ?? null;
+    }
+    menuCache.set(site, { at: Date.now(), menu });
+    return menu;
   },
 
   async saveBookingRequest(doc: BookingRequestDoc) {

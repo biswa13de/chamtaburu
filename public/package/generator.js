@@ -827,6 +827,7 @@
     const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // no clean URLs in local dev
     const page = (name) => `/package/${name}${local ? ".html" : ""}`;
     $("calLink").href = `${page("calendar")}?p=${key}`;
+    $("menuEdLink").href = `${page("menu-editor")}?p=${key}`;
     $("b2bLink").href = `${page("b2b")}?p=${key}`;
     $("partnersLink").href = page("partners");
     $("todayLink").href = `${page("today")}?p=${key}`;

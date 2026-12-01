@@ -120,6 +120,9 @@ details.menu[open]>summary .chev{transform:rotate(180deg)}
 .meal li .dot{top:5px}
 .meal li .what{display:block;color:var(--muted);font-size:.9rem}
 .pkgnote{color:var(--muted);font-style:italic;font-size:.9rem;margin:10px 0 0}
+.unit{color:var(--muted);font-size:.85rem;margin:2px 0 6px}
+.loadnote{display:none}
+body.loading .loadnote{display:block}
 
 footer{background:var(--forest);color:var(--paper);text-align:center;padding:34px 20px 40px;margin-top:34px}
 footer h2{margin:0 0 6px;font-size:1.6rem}
@@ -137,7 +140,7 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
 }
 </style>
 </head>
-<body>
+<body class="loading">
 
 <a class="back" id="backLink" href="https://chamtaburu.in">← chamtaburu.in</a>
 <header class="hero">
@@ -165,7 +168,7 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
     <span class="st"><b>Package menu</b><span>Breakfast, lunch, evening snacks and dinner, all planned for you</span><span class="sumprice" id="pkgSummary"></span></span>
     <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
   </summary>
-  <div class="panel"><div class="pkg" id="pkgMenu"></div></div>
+  <div class="panel"><div class="pkg" id="pkgMenu"><p class="pkgnote">Loading the menu…</p></div></div>
 </details>
 
 <details class="menu" id="alacarte" name="menus">
@@ -174,11 +177,7 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
     <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
   </summary>
   <div class="panel">
-    <div class="info"><div class="wrap">
-      <div><b>Breakfast</b> <span>7:30 – 10:30 am</span></div>
-      <div><b>Lunch</b> <span>12:00 – 3:00 pm</span></div>
-      <div><b>Dinner</b> <span>8:30 – 10:00 pm</span></div>
-    </div></div>
+    <div class="info"><div class="wrap" id="alcTimes"></div></div>
 
     <p class="notice">Everything is cooked to order, so <strong>please order at least 3 hours ahead</strong>. Our team will gladly help you plan your meals for the day.</p>
 
@@ -193,6 +192,7 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
     </ul>
 
     <main id="menu"></main>
+    <p class="pkgnote loadnote">Loading the menu…</p>
   </div>
 </details>
 
@@ -210,7 +210,8 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
 </footer>
 
 <script src="/package/rates.js?v=3"></script>
-<script src="/menu/menu-data.js?v=3"></script>
-<script src="/menu/menu.js?v=3"></script>
+<script src="/menu/menu-data.js?v=4"></script>
+<script src="/menu/menu-store.js?v=1"></script>
+<script src="/menu/menu.js?v=4"></script>
 </body>
 </html>

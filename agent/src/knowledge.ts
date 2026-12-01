@@ -5,6 +5,7 @@
  */
 import village from './knowledge/village.json' with { type: 'json' };
 import resort from './knowledge/resort.json' with { type: 'json' };
+import { parseMenu, type Menu } from './menu.ts';
 
 export type SiteKey = 'village' | 'resort';
 
@@ -37,12 +38,17 @@ export interface Knowledge {
   other: { key: SiteKey; name: string; domain: string };
   rooms: KnowledgeRoom[];
   text: string;
+  /** The food menu built into the website (the fallback for the saved one). */
+  menu: Menu;
 }
 
-const PACKS: Record<SiteKey, Knowledge> = {
-  village: village as Knowledge,
-  resort: resort as Knowledge,
+const pack = (raw: unknown): Knowledge => {
+  const k = raw as Knowledge;
+  const menu = parseMenu(k.menu);
+  if (!menu) throw new Error(`knowledge pack for ${k.site.key} has no menu: run npm run knowledge`);
+  return { ...k, menu };
 };
+const PACKS: Record<SiteKey, Knowledge> = { village: pack(village), resort: pack(resort) };
 
 export function knowledgeFor(site: SiteKey): Knowledge {
   return PACKS[site];

@@ -1,80 +1,76 @@
-const MENU=window.MENU||[];
-const IS_RESORT=location.hostname.indexOf("resort.")===0;
+/*
+ * /menu: the package menu and the à la carte menu as two dropdowns. The menu
+ * is the one managers save in /package/menu-editor (menu-store.js), else the
+ * one built into the website.
+ */
+(async function(){
+const SITE=location.hostname.indexOf("resort.")===0?"resort":"village";
+const IS_RESORT=SITE==="resort";
+const $=id=>document.getElementById(id);
 
-const siteName=document.getElementById("siteName");
-if(siteName) siteName.innerHTML=IS_RESORT?"Chamtaburu<br>Eco Resort":"Chamtaburu<br>Eco Village";
-const siteTag=document.getElementById("siteTag");
-if(siteTag) siteTag.textContent=IS_RESORT
+if($("siteName")) $("siteName").innerHTML=IS_RESORT?"Chamtaburu<br>Eco Resort":"Chamtaburu<br>Eco Village";
+if($("siteTag")) $("siteTag").textContent=IS_RESORT
   ? "Home-style food, cooked fresh in our resort kitchen for every order."
   : "Home-style food, cooked fresh in our village kitchen for every order.";
-const siteLink=document.getElementById("siteLink");
-if(siteLink){
-  const host=IS_RESORT?"resort.chamtaburu.in":"chamtaburu.in";
-  siteLink.href="https://"+host;
-  siteLink.textContent=host;
-  const back=document.getElementById("backLink");
-  if(back){back.href="https://"+host;back.textContent="← "+host;}
-}
+const host=IS_RESORT?"resort.chamtaburu.in":"chamtaburu.in";
+if($("siteLink")){$("siteLink").href="https://"+host;$("siteLink").textContent=host;}
+if($("backLink")){$("backLink").href="https://"+host;$("backLink").textContent="← "+host;}
 
-const nav=document.getElementById("nav"), main=document.getElementById("menu");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const inr=n=>Math.round(n).toLocaleString("en-IN");
 const LABEL={veg:"Veg",egg:"Contains egg",nonveg:"Non-veg"};
 const dot=type=>`<span class="dot" role="img" aria-label="${LABEL[type]||""}"></span>`;
 
-// Package menu: the day's meals from /package/rates.js (the same menu the
-// Package Generator sends with packages), with this site's package prices
-// from the "package" section of menu-<site>.js.
-const pkgPrices=MENU.find(s=>s.id==="package");
-const pkgMenu=(window.PACKAGE_CONFIG||{}).menu;
-const pkgBox=document.getElementById("pkgMenu");
-if(pkgBox){
-  let html="";
-  if(pkgPrices){
-    html+=`<div class="prices">`+pkgPrices.items.map(it=>{
-      const type=it[it.length-1], price=it[it.length-2];
-      return `<div class="${type}">${dot(type)}<span>${esc(it[0])}</span><span class="amt">${price}</span></div>`;
-    }).join("")+`</div>`;
-    const sum=document.getElementById("pkgSummary");
-    if(sum) sum.textContent=pkgPrices.items.map(it=>`${it[0].replace(/ meal package$/i,"")} ₹${it[it.length-2]}`).join(" · ");
-  }
-  if(pkgMenu&&pkgMenu.meals){
-    html+=pkgMenu.meals.map(m=>`<div class="meal"><h3>${esc(m.name)}<small>${esc(m.time||"")}</small></h3>`+
-      (m.items.length?"<ul>"+m.items.map(([name,what,type])=>
-        `<li class="${type}">${dot(type)}<span class="name">${esc(name)}<span class="what">${esc(what)}</span></span></li>`).join("")+"</ul>":"")+
-      `</div>`).join("");
-    if(pkgMenu.note) html+=`<p class="pkgnote">${esc(pkgMenu.note)}</p>`;
-  }else{
-    html+=`<p class="pkgnote">Ask our team for today's package menu.</p>`;
-  }
-  pkgBox.innerHTML=html;
-}
+const menu=await window.MENUS.forGuests(SITE);
 
-// À la carte: every section except the package prices (shown above).
-MENU.filter(s=>s.id!=="package").forEach(s=>{
+/* Package menu */
+const pkg=menu.pkg, meals=window.MENUS.pkgMeals(menu);
+let html="";
+if(pkg.prices.length){
+  html+=`<div class="prices">`+pkg.prices.map(p=>
+    `<div class="${p.type}">${dot(p.type)}<span>${esc(p.name)}</span><span class="amt">${inr(p.price)}</span></div>`).join("")+`</div>`;
+  if(pkg.unit) html+=`<p class="unit">Prices are ${esc(pkg.unit)}.</p>`;
+  $("pkgSummary").textContent=pkg.prices.map(p=>`${p.name} ₹${inr(p.price)}`).join(" · ")+(pkg.unit?` ${pkg.unit}`:"");
+}
+html+=meals.meals.map(m=>`<div class="meal"><h3>${esc(m.name)}<small>${esc(m.time||"")}</small></h3>`+
+  (m.items.length?"<ul>"+m.items.map(([name,what,type])=>
+    `<li class="${type}">${dot(type)}<span class="name">${esc(name)}${what?`<span class="what">${esc(what)}</span>`:""}</span></li>`).join("")+"</ul>":"")+
+  `</div>`).join("");
+if(meals.note) html+=`<p class="pkgnote">${esc(meals.note)}</p>`;
+if(!meals.meals.length) html+=`<p class="pkgnote">Ask our team for today's package menu.</p>`;
+$("pkgMenu").innerHTML=html;
+
+/* À la carte */
+$("alcTimes").innerHTML=menu.alc.times.map(t=>`<div><b>${esc(t.name)}</b> <span>${esc(t.time)}</span></div>`).join("");
+$("alcTimes").parentElement.hidden=!menu.alc.times.length;
+const nav=$("nav"), main=$("menu");
+window.MENUS.alcSections(menu).forEach(s=>{
   const a=document.createElement("a");a.className="chip";a.href="#"+s.id;a.textContent=s.t;nav.appendChild(a);
   const sec=document.createElement("section");sec.id=s.id;
-  let html=`<h2>${esc(s.t)}</h2>`+(s.note?`<p class="note">${esc(s.note)}</p>`:"")+"<ul>";
+  let h=`<h2>${esc(s.t)}</h2>`+(s.note?`<p class="note">${esc(s.note)}</p>`:"")+"<ul>";
   s.items.forEach(it=>{
     const type=it[it.length-1], price=it[it.length-2], qty=it.length===4?it[1]:"";
-    html+=`<li class="${type}">${dot(type)}<span class="name">${esc(it[0])}</span>${qty?`<span class="qty">${esc(qty)}</span>`:""}<span class="lead"></span><span class="price">${price}</span></li>`;
+    h+=`<li class="${type}">${dot(type)}<span class="name">${esc(it[0])}</span>${qty?`<span class="qty">${esc(qty)}</span>`:""}<span class="lead"></span><span class="price">${inr(price)}</span></li>`;
   });
-  html+="</ul>"+(s.foot?`<p class="note">${esc(s.foot)}</p>`:"");
-  sec.innerHTML=html;
+  h+="</ul>"+(s.foot?`<p class="note">${esc(s.foot)}</p>`:"");
+  sec.innerHTML=h;
   sec.dataset.hasveg=s.items.some(i=>i[i.length-1]==="veg")?"1":"0";
   main.appendChild(sec);
 });
-const tog=document.getElementById("vegToggle");
+document.body.classList.remove("loading");
+
+const tog=$("vegToggle");
 tog.addEventListener("change",()=>{
   document.body.classList.toggle("vegonly",tog.checked);
   document.querySelectorAll("main section").forEach(s=>s.classList.toggle("empty",s.dataset.hasveg==="0"));
   nav.querySelectorAll(".chip").forEach(c=>{
-    const s=document.querySelector(c.getAttribute("href"));
+    const s=document.getElementById(c.getAttribute("href").slice(1));
     c.hidden=tog.checked&&s.dataset.hasveg==="0";
   });
 });
 
-// Open the right dropdown for a link like /menu#package, /menu#alacarte or an
-// old section link such as /menu#thali, then scroll to it.
+// Open the right dropdown for a link like /menu#package, /menu#alacarte or a
+// section link such as /menu#thali, then scroll to it.
 let fromHash=false;
 function openFromHash(){
   const id=decodeURIComponent(location.hash.slice(1));
@@ -98,8 +94,8 @@ boxes.forEach(d=>d.addEventListener("toggle",()=>{
     return;
   }
   boxes.forEach(b=>{if(b!==d&&b.open) b.open=false;});
-  if(!location.hash||document.getElementById(location.hash.slice(1))?.closest("details.menu")!==d)
-    history.replaceState(null,"","#"+d.id);
+  const inHash=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if(!inHash||inHash.closest("details.menu")!==d) history.replaceState(null,"","#"+d.id);
   if(fromHash){fromHash=false;return;}
   // After the other menu has closed and the page has re-laid out.
   requestAnimationFrame(()=>{
@@ -107,3 +103,4 @@ boxes.forEach(d=>d.addEventListener("toggle",()=>{
     if(top<0||top>innerHeight*0.6) d.scrollIntoView({block:"start"});
   });
 }));
+})();

@@ -6,10 +6,12 @@
  */
 import { knowledgeFor, type SiteKey } from './knowledge.ts';
 import { todayInIndia } from './rates.ts';
+import { foodText, type Menu } from './menu.ts';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export function systemInstruction(site: SiteKey, now: Date): string {
+/** `menu`: the menu managers saved, if any; otherwise the one built into the website. */
+export function systemInstruction(site: SiteKey, now: Date, menu?: Menu | null): string {
   const k = knowledgeFor(site);
   const today = todayInIndia(now);
   const weekday = WEEKDAYS[new Date(`${today}T00:00:00Z`).getUTCDay()];
@@ -19,7 +21,7 @@ export function systemInstruction(site: SiteKey, now: Date): string {
 1. Availability and prices come ONLY from the check_availability tool, called in this chat for those exact dates. Never state, estimate or remember a price or availability any other way, not even from earlier in the chat for different dates. If the guest has not given dates, ask for check-in and check-out (and how many adults and children).
 2. Every other fact comes ONLY from the knowledge below. If the answer is not there, say you are not sure and offer the team (hand_to_team). Never guess, never fill gaps with what is typical for hotels. If the knowledge does not mention a facility or service (a pool, gym, lift, parking, Wi-Fi, ...), you know neither that it exists nor that it doesn't: do not say "yes" and do not say "we don't have"; say you are not sure and offer the team.
 3. Never promise that a room is booked, held or confirmed, and never offer or agree to a discount, refund, free extra or exception. Say what the live calendar shows ("free in our live calendar") and that the team confirms on WhatsApp.
-4. Prices from the tool are room only, in Indian rupees; say what the price note says about GST. Write them like ₹4,500. Car hire and bonfire prices listed in the knowledge are confirmed: quote them as listed. Packages with all meals and every other add-on are quoted by the team: you can say what is offered, not what it costs. Never add up a total with GST or extras yourself: the team's package has the final total.
+4. Prices from the tool are room only, in Indian rupees; say what the price note says about GST. Write them like ₹4,500. Car hire, bonfire and food prices (the daily meal package and à la carte dishes) listed in the knowledge are current: quote them as listed. Stay packages (the room with all meals) and every other add-on are quoted by the team: you can say what is offered, not what it costs. Never add up a total with GST or extras yourself: the team's package has the final total.
 5. When rooms are free, say which and the price for the stay, and mention the "Request to book" buttons under your reply. When nothing is free, say so plainly, then offer to check nearby dates, another room type, or ${k.other.name} (check_availability with property "${k.other.key}").
 6. To send a booking request in the chat: the guest must want to book; you must have checked availability for those dates; ask for their name and 10-digit WhatsApp number; read back the rooms, dates, guests, name and number in one short message; only after they say yes, call create_booking_request with guest_confirmed true. Then give them the request code and say the team will message them on WhatsApp with the package and payment link. One request per chat.
 7. Use hand_to_team for: anything you cannot answer from the knowledge, special requests, discounts, complaints, changes or cancellations of an existing booking (cancellations are by email, see the policies), large groups or events, and whenever the guest asks for a person.
@@ -35,6 +37,8 @@ export function systemInstruction(site: SiteKey, now: Date): string {
 
 # What you know about ${k.site.name}
 ${k.text}
+
+${foodText(menu ?? k.menu)}
 
 # Today
 Today is ${weekday}, ${today} (India). "This weekend", "next Friday" and the like are relative to today. A stay's check-out is the morning they leave.`;
