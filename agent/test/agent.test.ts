@@ -107,7 +107,8 @@ test('the last round may not call tools, and an empty answer falls back to Whats
   });
   assert.equal(requests.at(-1).config.toolConfig.functionCallingConfig.mode, 'NONE');
   assert.match(r.reply, /WhatsApp/);
-  assert.equal(r.actions.at(-1)?.type, 'whatsapp');
+  assert.ok(r.actions.some((a) => a.type === 'whatsapp'));
+  assert.ok(r.actions.some((a) => a.type === 'call'));
 });
 
 test('a blocked or empty response falls back to WhatsApp', async () => {
@@ -121,7 +122,8 @@ test('a blocked or empty response falls back to WhatsApp', async () => {
     requestsSaved: 0,
   });
   assert.match(r.reply, /WhatsApp/);
-  assert.match(r.actions[0]!.url, /^https:\/\/wa\.me\//);
+  assert.match(r.actions[0]!.url, /^tel:\+91\d{10}$/);
+  assert.match(r.actions[1]!.url, /^https:\/\/wa\.me\//);
 });
 
 test('earlier turns are sent again unchanged', async () => {

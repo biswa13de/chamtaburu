@@ -17,6 +17,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { respond, DEFAULT_CONFIG } from './agent.ts';
 import { db, firestoreDeps } from './deps.ts';
 import { isSiteKey, knowledgeFor, type SiteKey } from './knowledge.ts';
+import { callAction } from './tools/handoff.ts';
 import type { Action } from './tools/types.ts';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
@@ -47,12 +48,15 @@ export function siteFromHost(host: string | undefined, hint: unknown): SiteKey {
   return isSiteKey(hint) ? hint : 'village';
 }
 
-function whatsappAction(site: SiteKey): Action {
-  return {
+/** Ways to reach a person when the chat can't continue: call, and WhatsApp. */
+function contactActions(site: SiteKey): Action[] {
+  const call = callAction(site);
+  const wa: Action = {
     type: 'whatsapp',
     label: 'Message us on WhatsApp',
     url: `https://wa.me/${knowledgeFor(site).site.whatsapp}`,
   };
+  return call ? [call, wa] : [wa];
 }
 
 /** Counts this visitor's message for the hour; false when over the limit. */
@@ -104,7 +108,7 @@ export const chat = onRequest(
         res.status(429).json({
           error: 'rate',
           reply: "You've sent a lot of messages. Please message us on WhatsApp instead.",
-          actions: [whatsappAction(site)],
+          actions: contactActions(site),
         });
         return;
       }
@@ -122,7 +126,7 @@ export const chat = onRequest(
           error: 'turns',
           reply:
             'This chat is long now. Please message us on WhatsApp and the team will take it from here.',
-          actions: [whatsappAction(site)],
+          actions: contactActions(site),
         });
         return;
       }
@@ -181,7 +185,7 @@ export const chat = onRequest(
         error: 'server',
         reply:
           "Sorry, I'm having trouble right now. Please message us on WhatsApp and the team will help.",
-        actions: [whatsappAction(site)],
+        actions: contactActions(site),
       });
     }
   },

@@ -244,12 +244,18 @@ test('create_booking_request: a failed alert still saves', async () => {
   assert.equal((await createBookingRequest(goodRequest, d, turn())).saved, true);
 });
 
-test('hand_to_team: one WhatsApp button with the summary typed in', async () => {
+test('hand_to_team: a WhatsApp button with the summary typed in, and a call button', async () => {
   const t = turn({ site: 'resort' });
   await handToTeam({ summary: "I'd like a cake for an anniversary on 24 Dec." }, fakeDeps(), t);
   await handToTeam({ summary: 'again' }, fakeDeps(), t);
-  assert.equal(t.actions.length, 1);
-  const url = new URL(t.actions[0]!.url);
+  assert.deepEqual(
+    t.actions.map((a) => a.type),
+    ['call', 'whatsapp'],
+  );
+  const call = t.actions[0]!;
+  assert.match(call.url, /^tel:\+91\d{10}$/);
+  assert.match(call.label, /^Call \+91[\d ]+$/);
+  const url = new URL(t.actions[1]!.url);
   assert.equal(url.host, 'wa.me');
   assert.match(url.searchParams.get('text')!, /Chamtaburu Eco Resort.*anniversary/);
 });
