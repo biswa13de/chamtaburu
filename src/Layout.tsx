@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { MobileContactBar } from './components/ui/MobileContactBar';
+import { ChatLauncher } from './components/chat/ChatLauncher';
 import { GoogleAnalytics, AnalyticsRouteTracker } from './components/ui/GoogleAnalytics';
 import { groupInfo } from './content/shared';
 import { currentSite } from './content/site';
@@ -68,6 +69,7 @@ export default function Layout() {
         <Footer navLinks={NAV_LINKS} legalName={groupInfo.legalName} site={currentSite} />
       </div>
       <MobileContactBar />
+      <ChatLauncher />
     </div>
   );
 }

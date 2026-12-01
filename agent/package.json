@@ -1,0 +1,28 @@
+{
+  "name": "chamtaburu-chat-agent",
+  "private": true,
+  "description": "Guest chat assistant for chamtaburu.in and resort.chamtaburu.in: a Firebase Cloud Function that answers with Gemini, from the site's content and the live rate calendar.",
+  "type": "module",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "build": "npm run knowledge && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json",
+    "test": "node --test test/*.test.ts",
+    "chat": "node --env-file-if-exists=.dev.env scripts/chat-cli.ts",
+    "eval": "node --env-file-if-exists=.dev.env eval/run.ts",
+    "gcp-build": ""
+  }
+}

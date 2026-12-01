@@ -1,0 +1,8 @@
+node_modules/
+lib/
+# Generated from the website's content by scripts/build-knowledge.mjs on every build.
+src/knowledge/
+# The Gemini key for the terminal chat and the eval, on this computer only.
+# Not .env: Firebase uploads .env with the function as plain settings.
+.dev.env
+eval/results/

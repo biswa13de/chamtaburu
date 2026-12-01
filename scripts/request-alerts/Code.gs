@@ -364,7 +364,7 @@ function parse(d) {
 
 const site = (r) => SITES[r.p] || { name: r.p, domain: 'chamtaburu.in' };
 const kind = (r) => (r.src === 'contact' ? 'Enquiry' : 'Booking request');
-const from = (r) => (r.src === 'contact' ? 'Contact page' : 'Book page');
+const from = (r) => (r.src === 'contact' ? 'Contact page' : r.src === 'chat' ? 'Chat assistant' : 'Book page');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const nights = (r) => Math.round((Date.parse(r.co) - Date.parse(r.ci)) / 86400000);
 const day = (iso) => Utilities.formatDate(new Date(iso + 'T00:00:00Z'), 'UTC', 'EEE d MMM yyyy');
