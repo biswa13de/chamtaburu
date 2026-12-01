@@ -52,6 +52,8 @@
       tot: n(d.tot), ap: n(d.ap), adv: n(d.adv),
       inc: arr(d.inc).map(s), exc: arr(d.exc).map(s), note: s(d.note), mn: d.mn ? 1 : 0, gi: d.gi ? 1 : 0, ft: arr(d.ft).map(s),
       rs: arr(d.rs).map((x) => s(x).slice(0, 200)), // a split stay's rooms by night
+      rm: s(d.rm).slice(0, 300),
+      tr: arr(d.tr).filter((c) => /^[2-9A-HJKMNP-Z]{6}$/.test(c)).slice(0, 4), // a trip: every part's code
       ev: (C.events || []).filter((e) => arr(d.ev).includes(e.id)), // text from rates.js, never the quote
     };
   }
@@ -85,9 +87,9 @@
   if (q.adv) totals += row(`Advance to confirm (${q.ap}%)`, P.inr(q.adv), "adv");
 
   // The same day of meals as /package/menu, with a link there to share it.
-  function menuCard(m) {
+  function menuCard(m, p = q.p) {
     const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // no clean URLs in local dev
-    const href = `/package/menu${local ? ".html" : ""}?p=${q.p}`;
+    const href = `/package/menu${local ? ".html" : ""}?p=${p}`;
     return `<div class="card"><h2>Your meals</h2>${P.legendHtml()}${P.mealsHtml(m)}
       ${m.note ? `<p class="muted" style="margin:12px 0 0">${P.esc(m.note)}</p>` : ""}
       <p class="actions" style="margin:14px 0 0;justify-content:flex-start"><a class="btn small" href="${href}">Open the menu to share</a></p></div>`;
@@ -145,6 +147,95 @@
       ${calls.map((c) => `<a class="btn" href="tel:+${c.phone}">Call ${P.esc(c.name)}</a>`).join("")}
       <button class="btn" type="button" id="print">Save as PDF</button>
     </div>`;
+  // A trip (stays at both properties, made as linked packages): every part on
+  // one page, one total, one advance paid to the Village.
+  let payProp = prop;
+  const legs = q.tr.length > 1 ? await loadTrip() : [];
+  if (legs.length > 1) {
+    const menus = {};
+    for (const l of legs) if (l.mn && !menus[l.p]) menus[l.p] = window.MENUS.pkgMeals(await window.MENUS.forGuests(l.p));
+    document.title = "Your Trip · Chamtaburu";
+    $("propName").textContent = "Chamtaburu · your trip";
+    main.innerHTML = tripHtml(legs, menus);
+  }
+
+  async function loadTrip() {
+    const own = (q.id || "").slice(-6);
+    const others = await Promise.all(q.tr.filter((c) => c !== own && c !== code).map((c) => P.loadQuote(c).then(clean).catch(() => null)));
+    return [q, ...others.filter((o) => o && C.properties[o.p])].sort((a, b) => (a.ci < b.ci ? -1 : a.ci > b.ci ? 1 : 0));
+  }
+
+  function tripHtml(legs, menus) {
+    payProp = C.properties[legs.some((l) => l.p === "village") ? "village" : legs[0].p];
+    const name = (l) => C.properties[l.p].name;
+    const tot = legs.reduce((n, l) => n + l.tot, 0);
+    const adv = legs.reduce((n, l) => n + l.adv, 0);
+    const refs = legs.map((l) => l.id).join(" + ");
+    const a = Math.max(...legs.map((l) => l.a)), k = Math.max(...legs.map((l) => l.k));
+    const vu = legs.map((l) => l.vu).filter(Boolean).sort()[0];
+    const exp = vu && vu < P.today();
+    // Moving on the same day: check-out of one, check-in at the other.
+    const moves = legs.slice(1).map((l, i) => {
+      const from = C.properties[legs[i].p], to = C.properties[l.p];
+      return legs[i].co === l.ci ? `On ${P.fmtDate(l.ci)}, check out of ${from.name} by ${from.checkOut}, then check in at ${to.name} from ${to.checkIn}. Ask us if you'd like a car between the two.` : "";
+    }).filter(Boolean);
+    const legTotals = (l) => {
+      let t = row("Subtotal", P.inr(l.sub));
+      if (l.dis > 0) t += row(l.ov ? "Special price discount" : "Discount", "− " + P.inr(l.dis));
+      if (l.dis < 0) t += row("Adjustment", "+ " + P.inr(-l.dis));
+      if (l.gp) t += row(l.gi ? `Includes GST ${l.gp}%` : `GST ${l.gp}%`, P.inr(l.gst));
+      return t + row("Total", P.inr(l.tot), "total");
+    };
+    const part = (l, i) => {
+      const p = C.properties[l.p];
+      return `<h2 class="part">Part ${i + 1} · ${P.esc(p.name)}</h2>
+      <div class="card meta">
+        <div><b>${P.fmtDate(l.ci)}</b><span>Check-in${p.checkIn ? " from " + P.esc(p.checkIn) : ""}</span></div>
+        <div><b>${P.fmtDate(l.co)}</b><span>Check-out${p.checkOut ? " by " + P.esc(p.checkOut) : ""} · ${P.plural(l.n, "night")}</span></div>
+        <div><b>${P.esc(l.id)}</b><span>Ref</span></div>
+      </div>
+      ${l.rs.length ? `<div class="card"><h2>Your rooms</h2><p class="muted" style="margin:0 0 6px">You move rooms during this part. By night:</p>${list(l.rs)}</div>` : ""}
+      <div class="card"><h2>Your package</h2><table class="lines">
+        ${l.l.map((x) => `<tr><td>${P.esc(x[0])}${x[1] ? `<span class="d">${P.esc(x[1])}</span>` : ""}</td><td class="amt">${P.inr(x[2])}</td></tr>`).join("")}
+        ${legTotals(l)}
+      </table></div>
+      ${l.note ? `<div class="card"><h2>A note for you</h2><p style="margin:0;white-space:pre-line">${P.esc(l.note)}</p></div>` : ""}
+      ${l.ev.map(eventCard).join("")}
+      ${l.ft.length ? `<div class="card"><h2>Your cottage</h2>${list(l.ft)}</div>` : ""}
+      ${l.inc.length ? `<div class="card"><h2>Included</h2>${list(l.inc)}</div>` : ""}
+      ${l.mn && menus[l.p] && menus[l.p].meals.length ? menuCard(menus[l.p], l.p) : ""}
+      ${l.exc.length ? `<div class="card"><h2>Not included</h2>${list(l.exc)}</div>` : ""}`;
+    };
+    const confirm = encodeURIComponent(`Hi ${q.m.n}, I'd like to confirm my trip ${refs} (${legs.map((l) => `${name(l)} ${P.fmtDate(l.ci)} → ${P.fmtDate(l.co)}`).join(", ")}).`);
+    const ask = encodeURIComponent(`Hi ${q.m.n}, I have a question about my trip ${refs}.`);
+    const tcalls = P.bookingCalls(payProp);
+    if (!tcalls.length) tcalls.push({ name: q.m.n, phone: q.m.ph });
+    return `
+      ${preview ? `<p class="actions" style="margin:12px 0 0"><button class="btn" type="button" id="back">← Back to Package Generator</button></p>` : ""}
+      <p class="ref">Trip · Ref ${P.esc(refs)}${vu ? ` · <span class="status${exp ? " expired" : ""}">${exp ? "Expired" : "Valid until"} ${P.fmtDate(vu)}</span>` : ""}</p>
+      <div class="card"><h2>Your trip</h2>
+        <ol class="trip">${legs.map((l) => `<li><b>${P.esc(name(l))}</b><span>${P.fmtDate(l.ci)} → ${P.fmtDate(l.co)} · ${P.plural(l.n, "night")}</span></li>`).join("")}</ol>
+        <p class="muted" style="margin:8px 0 0">Guests: ${P.plural(a, "adult")}${k ? ", " + P.kids(k) : ""}</p>
+        ${moves.map((m) => `<p class="move">${P.esc(m)}</p>`).join("")}
+      </div>
+      ${legs.map(part).join("")}
+      <div class="card"><h2>Trip total</h2><table class="lines">
+        ${legs.map((l) => row(P.esc(name(l)), P.inr(l.tot))).join("")}
+        ${row("Total for the trip", P.inr(tot), "total")}
+        ${adv ? row("Advance to confirm", P.inr(adv), "adv") : ""}
+      </table></div>
+      <div class="card"><h2>Confirm your trip</h2>
+        <p class="muted" style="margin:0 0 10px">One advance for the whole trip, paid to ${P.esc(payProp.name)}.</p>
+        ${payment(payProp, adv, tot, refs)}
+      </div>
+      <div class="actions">
+        <a class="btn wa" href="https://wa.me/${q.m.ph}?text=${confirm}" target="_blank" rel="noopener">Confirm on WhatsApp</a>
+        <a class="btn" href="https://wa.me/${q.m.ph}?text=${ask}" target="_blank" rel="noopener">Ask a question</a>
+        ${tcalls.map((c) => `<a class="btn" href="tel:+${c.phone}">Call ${P.esc(c.name)}</a>`).join("")}
+        <button class="btn" type="button" id="print">Save as PDF</button>
+      </div>`;
+  }
+
   if (preview) {
     // Preview opens in its own tab, so closing it returns to the generator.
     // If the browser won't close it (or it opened in the same tab), go back.
@@ -155,42 +246,44 @@
   }
 
   // The property's cancellation and refund terms (its website's /legal page).
-  function terms() {
-    return `<p class="muted" style="margin:8px 0 0;font-size:.85rem">Free cancellation within 24 hours of booking. <a href="https://${P.esc(prop.domain)}/legal#cancellation" target="_blank" rel="noopener">Cancellation &amp; refund policy</a></p>`;
+  function terms(pp = prop) {
+    return `<p class="muted" style="margin:8px 0 0;font-size:.85rem">Free cancellation within 24 hours of booking. <a href="https://${P.esc(pp.domain)}/legal#cancellation" target="_blank" rel="noopener">Cancellation &amp; refund policy</a></p>`;
   }
 
-  function payment() {
-    const steps = q.adv
-      ? `<p style="margin:0">Pay the advance of <strong>${P.inr(q.adv)}</strong> to confirm, then send us the payment screenshot on WhatsApp.</p>`
+  // How to pay: `pp` is the property paid (a trip pays the Village), `adv` /
+  // `tot` the amounts, `ref` the payment note.
+  function payment(pp = prop, adv = q.adv, tot = q.tot, ref = q.id) {
+    const steps = adv
+      ? `<p style="margin:0">Pay the advance of <strong>${P.inr(adv)}</strong> to confirm, then send us the payment screenshot on WhatsApp.</p>`
       : `<p style="margin:0">Reply on WhatsApp to confirm your booking.</p>`;
-    if (!prop.upi && !prop.bank && !prop.payLink) {
-      return steps + `<p class="muted" style="margin:8px 0 0">${P.esc(q.m.n)} will share payment details with you on WhatsApp.</p>` + terms();
+    if (!pp.upi && !pp.bank && !pp.payLink) {
+      return steps + `<p class="muted" style="margin:8px 0 0">${P.esc(q.m.n)} will share payment details with you on WhatsApp.</p>` + terms(pp);
     }
     let h = `<div class="pay">${steps}`;
-    if (prop.payLink) {
-      h += `<div class="online"><a class="btn primary" href="${P.esc(prop.payLink)}" target="_blank" rel="noopener">Pay ${P.inr(q.adv || q.tot)} online ↗</a>
-        <span class="muted" style="font-size:.85rem">Opens our Cashfree payment page.${prop.upi || prop.bank ? ` Or pay by ${[prop.upi && "UPI", prop.bank && "bank transfer"].filter(Boolean).join(" or ")} below.` : ""}</span></div>`;
+    if (pp.payLink) {
+      h += `<div class="online"><a class="btn primary" href="${P.esc(pp.payLink)}" target="_blank" rel="noopener">Pay ${P.inr(adv || tot)} online ↗</a>
+        <span class="muted" style="font-size:.85rem">Opens our Cashfree payment page.${pp.upi || pp.bank ? ` Or pay by ${[pp.upi && "UPI", pp.bank && "bank transfer"].filter(Boolean).join(" or ")} below.` : ""}</span></div>`;
     }
-    if (prop.upi) {
-      const upiLink = `upi://pay?pa=${encodeURIComponent(prop.upi.id)}&pn=${encodeURIComponent(prop.upi.payee)}&am=${q.adv || q.tot}&cu=INR&tn=${encodeURIComponent(q.id)}`;
-      h += `<div class="upi"><div><span class="muted" style="font-size:.85rem">UPI ID</span><br><strong id="upiId">${P.esc(prop.upi.id)}</strong></div>
+    if (pp.upi) {
+      const upiLink = `upi://pay?pa=${encodeURIComponent(pp.upi.id)}&pn=${encodeURIComponent(pp.upi.payee)}&am=${adv || tot}&cu=INR&tn=${encodeURIComponent(ref)}`;
+      h += `<div class="upi"><div><span class="muted" style="font-size:.85rem">UPI ID</span><br><strong id="upiId">${P.esc(pp.upi.id)}</strong></div>
         <span style="display:flex;gap:8px"><button class="btn small" type="button" id="copyUpi">Copy</button><a class="btn small primary" href="${upiLink}">Pay with UPI app</a></span></div>`;
-      if (prop.upi.qr) {
-        h += `<figure class="qr"><img src="${P.esc(prop.upi.qr)}" width="232" height="232" alt="UPI QR code for ${P.esc(prop.upi.payee)}">
-          <figcaption class="muted">Scan with any UPI app · ${P.esc(prop.upi.id)}</figcaption></figure>`;
+      if (pp.upi.qr) {
+        h += `<figure class="qr"><img src="${P.esc(pp.upi.qr)}" width="232" height="232" alt="UPI QR code for ${P.esc(pp.upi.payee)}">
+          <figcaption class="muted">Scan with any UPI app · ${P.esc(pp.upi.id)}</figcaption></figure>`;
       }
     }
-    if (prop.bank) {
-      const b = prop.bank;
+    if (pp.bank) {
+      const b = pp.bank;
       h += `<dl><dt>Account name</dt><dd>${P.esc(b.holder)}</dd><dt>Bank</dt><dd>${P.esc(b.name)}</dd><dt>Account no.</dt><dd>${P.esc(b.account)}</dd><dt>IFSC</dt><dd>${P.esc(b.ifsc)}</dd></dl>`;
     }
-    return h + `<p class="muted" style="margin:0;font-size:.85rem">Please add <strong>${P.esc(q.id)}</strong> as the payment note.</p>${terms()}</div>`;
+    return h + `<p class="muted" style="margin:0;font-size:.85rem">Please add <strong>${P.esc(ref)}</strong> as the payment note.</p>${terms(pp)}</div>`;
   }
 
   $("print").addEventListener("click", () => window.print());
   const copyUpi = $("copyUpi");
   if (copyUpi) copyUpi.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(prop.upi.id); copyUpi.textContent = "Copied"; }
+    try { await navigator.clipboard.writeText(payProp.upi.id); copyUpi.textContent = "Copied"; }
     catch { copyUpi.textContent = "Copy failed"; }
   });
 

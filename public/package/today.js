@@ -84,6 +84,7 @@
   }
 
   /* ---------- Data ---------- */
+  let confirmedByCode = {};
   async function load() {
     const key = propKey;
     const n = ++loading;
@@ -98,6 +99,7 @@
       const forms = await Promise.all(near.map((x) => (demo ? Promise.resolve(demoData.forms[x.code] || null) : P.loadForm(x.code, t).catch(() => null))));
       if (n !== loading || key !== propKey) return;
       all = near.map((x, i) => ({ ...x, form: forms[i] }));
+      confirmedByCode = Object.fromEntries(list.map((x) => [x.code, x])); // both properties, for trips
       cal = c;
       render();
     } catch (e) {
@@ -129,6 +131,19 @@
       const nts = nightsOf(b, r);
       return `${roomName(r)}${who ? " · " + who + (r.q > 1 ? " each" : "") : ""}${nts.length < all ? " · " + P.nightsLabel(nts) : ""}`;
     });
+  }
+  // A trip (stays at both properties): where the guest comes from or goes next.
+  function tripLine(b) {
+    const codes = Array.isArray(b.q.tr) ? b.q.tr.filter((c) => c !== b.code) : [];
+    return codes.map((c) => {
+      const o = confirmedByCode[c];
+      if (!o) return `Trip: another part (${c}) isn't confirmed yet`;
+      const p = C.properties[o.p || o.q.p];
+      const where = p ? p.name.replace(/^Chamtaburu\s+/, "") : "the other property";
+      return o.q.ci >= b.q.co
+        ? `Trip: then ${where} from ${P.fmtDate(o.q.ci).replace(/ \d{4}$/, "")} (${o.q.id || c})`
+        : `Trip: comes from ${where}, there till ${P.fmtDate(o.q.co).replace(/ \d{4}$/, "")} (${o.q.id || c})`;
+    }).join(" · ");
   }
   // A split stay moving rooms on day `d`: "01 Shal Shanti → 02 Karam Kunja (AC)"; "" if not.
   function roomChange(b, d) {
@@ -175,6 +190,7 @@
       <div class="bkHead"><b>${P.esc(q.g || "Guest")}</b><span class="muted">${P.esc(q.id || b.code)}</span></div>
       <p class="bkLine">${P.esc(stayLine)} · ${P.esc([P.plural(q.a || 0, "adult"), q.k ? P.kids(q.k) : ""].filter(Boolean).join(", "))}</p>
       <ul class="bkRooms">${roomLines(b).map((r) => `<li>${P.esc(r)}</li>`).join("")}</ul>
+      ${tripLine(b) ? `<p class="bkLine change">${P.esc(tripLine(b))}</p>` : ""}
       ${kind === "stay" && roomChange(b, day) ? `<p class="bkLine change"><b>Room change today:</b> ${P.esc(roomChange(b, day))}</p>` : ""}
       <p class="bkLine">${P.esc(P.PLANS[planOf(b)] || "Plan not recorded")}${extras.length ? " · " + P.esc(extras.join(" · ")) : ""}</p>
       ${q.note ? `<p class="bkLine note">${P.esc(q.note)}</p>` : ""}
@@ -275,6 +291,7 @@
       const parts = [b.q.g || "Guest", phoneOf(b) ? P.prettyPhone(phoneOf(b)) : "", roomLines(b).join(", "), `${b.q.a || 0}A${b.q.k ? "+" + b.q.k + "C" : ""}`];
       if (kind !== "dep") parts.push(P.PLANS[planOf(b)] || "");
       if (kind === "stay" && roomChange(b, day)) parts.push(`room change today: ${roomChange(b, day)}`);
+      if (kind !== "stay" && tripLine(b)) parts.push(tripLine(b));
       if (kind === "arr") parts.push(`till ${P.fmtDate(b.q.co).replace(/ \d{4}$/, "")}`, ...extrasOf(b));
       if (kind === "arr" && balanceOf(b)) parts.push(`collect ${P.inr(balanceOf(b))}`);
       if (kind === "arr" && b.q.note) parts.push(`note: ${b.q.note}`);
