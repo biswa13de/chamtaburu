@@ -39,9 +39,7 @@ const HERO_IMAGE = resolveImage(
 );
 
 const PRICE_NOTE =
-  currentSite.key === 'resort'
-    ? 'Room only, with breakfast, before GST.'
-    : 'Room only, before GST.';
+  currentSite.key === 'resort' ? 'Room only, with breakfast. No GST.' : 'Room only, before GST.';
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const longDate = (d: string) =>

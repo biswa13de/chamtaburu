@@ -8,8 +8,8 @@
  */
 import { currentSite } from '../content/site';
 
-/** Off until the function is deployed; `?chat=1` on any page turns it on for testing. */
-export const CHAT_LIVE = false;
+/** On for every guest since 2026-12-01. Set to false to hide it again; `?chat=1` then still shows it for testing. */
+export const CHAT_LIVE = true;
 
 export function chatEnabled(): boolean {
   if (CHAT_LIVE) return true;

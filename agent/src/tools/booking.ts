@@ -229,7 +229,7 @@ export async function createBookingRequest(
     saved: true,
     request_code: code,
     what_happens_next:
-      'The team checks availability and sends the package with the total incl. GST and a payment link on WhatsApp. Nothing to pay now.',
+      'The team checks availability and sends the package with the final total and a payment link on WhatsApp. Nothing to pay now.',
     room_only_estimate: estimateKnown ? Math.round(estimate) : null,
   };
 }

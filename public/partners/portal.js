@@ -42,6 +42,8 @@
   const today = P.today();
   const num = (n) => Math.round(n).toLocaleString("en-IN");
   const inr = (n) => (n == null ? "—" : "₹" + num(n));
+  // rates.js `gst`: the Village adds GST on the stay; the Resort charges none.
+  const gstNote = (prop, cap) => (prop.gst ? (cap ? "Before GST" : "before GST") : cap ? "No GST" : "no GST");
 
   /* ---------- Screens ---------- */
   const SCREENS = ["sAuth", "sVerify", "sProfile", "sPending", "sStop", "sRates"];
@@ -402,8 +404,8 @@
     $("chips").innerHTML = list.map((x) => `<button type="button" data-id="${P.esc(x.id)}" aria-pressed="${x.id === pick}">${P.esc(x.name)}</button>`).join("");
     const cur = list.find((x) => x.id === pick) || {};
     $("typeNote").textContent = view === "rooms"
-      ? [cur.note, "Net rate per room per night, before GST." + (B.hasAc(prop, pick) ? " Bottom number: AC." : "")].filter(Boolean).join(" · ")
-      : `Net price per adult per night, all meals, before GST. Calendar shows Non-AC, ${B.sizes(prop, pick)[0]} adults sharing; tap a date for every size. Children (${prop.childAge}) pay half.`;
+      ? [cur.note, `Net rate per room per night, ${gstNote(prop)}.` + (B.hasAc(prop, pick) ? " Bottom number: AC." : "")].filter(Boolean).join(" · ")
+      : `Net price per adult per night, all meals, ${gstNote(prop)}. Calendar shows Non-AC, ${B.sizes(prop, pick)[0]} adults sharing; tap a date for every size. Children (${prop.childAge}) pay half.`;
   }
 
   $("chips").addEventListener("click", (e) => {
@@ -500,7 +502,7 @@
         return `<tr><td>${P.esc(t.name)}${t.note ? `<small>${P.esc(t.note)}</small>` : ""}</td><td>${cell(r.rate, r.pub.rate)}</td><td>${ac ? cell(r.ac, r.pub.ac) : "—"}</td></tr>`;
       }).join("");
       body = `<table><thead><tr><th>Room</th><th>Net / night</th><th>AC</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="hint">Net rate, then the public rate on our website. Before GST. Room only: extra adults ${inr(prop.extras.adult)}, children ${prop.childAge} ${inr(prop.extras.child)} per night at the public rate.</p>`;
+        <p class="hint">Net rate, then the public rate on our website. ${gstNote(prop, true)}. Room only: extra adults ${inr(prop.extras.adult)}, children ${prop.childAge} ${inr(prop.extras.child)} per night at the public rate.</p>`;
       ask = (B.rateTypes(prop).find((t) => t.id === pick) || {}).name;
     } else {
       const p = B.packageOn(prop, b2b, pick, d);
@@ -511,7 +513,7 @@
       const rooms = prop.rooms.filter((r) => r.tier === pick).map((r) => r.name);
       body = `${p.label ? `<p style="margin:0 0 6px"><b>${P.esc(p.label)}</b></p>` : ""}
         <table><thead><tr><th>Adults sharing a room</th><th>Non-AC / adult</th><th>AC / adult</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="hint">Per adult per night, all meals, before GST. Net, then the public price. Children (${prop.childAge}) pay half. One adult pays as ${B.sizes(prop, pick)[0]}.${rooms.length > 1 ? " For " + P.esc(rooms.join(", ")) + "." : ""}</p>`;
+        <p class="hint">Per adult per night, all meals, ${gstNote(prop)}. Net, then the public price. Children (${prop.childAge}) pay half. One adult pays as ${B.sizes(prop, pick)[0]}.${rooms.length > 1 ? " For " + P.esc(rooms.join(", ")) + "." : ""}</p>`;
       ask = "Package · " + B.tierName(prop, pick);
     }
     const msg = `Hello, this is ${partner.contact} from ${partner.agency} (travel partner). B2B booking enquiry for ${prop.name}: ${ask}, check-in ${P.fmtDate(d)}. Nights: , rooms: , adults: , children: .`;

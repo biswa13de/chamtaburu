@@ -15,8 +15,9 @@
  * devDependencies) loads them, as scripts/validate-content.mjs does.
  * rates.js is a browser script: it runs in a sandbox with a fake `window`.
  *
- * No prices for add-ons or packages go in: several are still placeholders in
- * rates.js, and the team quotes them. Room prices come live from the rate
+ * Add-on prices: only car hire and the bonfire go in (the owner confirmed them
+ * 2026-12-01); the other add-ons and the meal packages are still placeholders
+ * in rates.js, and the team quotes them. Room prices come live from the rate
  * calendar through the check_availability tool, never from this file.
  */
 import { createRequire } from 'node:module';
@@ -152,10 +153,25 @@ function buildSite(key, content, rates, faq) {
           })),
         ];
 
+  const gstNote = prop.gst ? `before GST (${prop.gst}% GST is added)` : 'no GST';
   const priceNote =
     key === 'resort' || prop.roomBreakfast
-      ? 'Room prices are per room per night, room only with breakfast, before GST.'
-      : 'Room prices are per room per night, room only, before GST.';
+      ? `Room prices are per room per night, room only with breakfast, ${gstNote}.`
+      : `Room prices are per room per night, room only, ${gstNote}.`;
+  const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+  const carHire = rates.addons
+    .filter((x) => x.unit === 'car')
+    .map(
+      (x) =>
+        `- ${x.name}: ${inr(x.price[5])} by 5-seater car, ${inr(x.price[9])} by 9-seater${x.desc ? ` (${x.desc})` : ''}`,
+    );
+  const bonfire = rates.addons.find((x) => x.id === 'bonfire');
+  const bonfireLine =
+    bonfire &&
+    Object.keys(bonfire.price).length === 1 &&
+    bonfire.perKg === Object.values(bonfire.price)[0]
+      ? `- Bonfire: ${inr(bonfire.perKg)} per kg of wood.`
+      : null;
 
   const a = site.address;
   const rateTypes = (prop.rateTypes ?? []).map(
@@ -199,7 +215,12 @@ function buildSite(key, content, rates, faq) {
     rates.menu.note,
     'A full à la carte menu is on the website at /menu.',
     '',
-    '## Extras guests can ask for (the team quotes prices)',
+    '## Car hire and bonfire prices (confirmed; quote them as they are, no GST on these)',
+    'Per car, for the whole trip, not per person.',
+    ...carHire,
+    bonfireLine,
+    '',
+    '## Extras guests can ask for (the team quotes prices unless listed above)',
     ...extras.extraGroups.map((g) =>
       lines(
         `- ${g.title}${g.note ? `: ${g.note}` : ''}`,

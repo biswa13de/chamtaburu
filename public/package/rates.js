@@ -101,7 +101,7 @@ window.PACKAGE_CONFIG = {
       desc: "Panchakot Hill, Panchet Dam, Joychandi Pahar, Baranti Dam" },
     { id: "drop-purulia", group: "Car hire", name: "Drop to Purulia", unit: "car", price: { 5: 1700, 9: 2100 } },
     { id: "drop-barabhum", group: "Car hire", name: "Drop to Barabhum", unit: "car", price: { 5: 900, 9: 1100 } },
-    { id: "bonfire", group: "Bonfire", name: "Bonfire", unit: "kg", price: { 1: 699, 2: 1099, 3: 1399, 4: 1699, 5: 1999 }, perKg: 199 },
+    { id: "bonfire", group: "Bonfire", name: "Bonfire", unit: "kg", price: { 1: 1000 }, perKg: 1000 }, // ₹1,000 per kg (owner, 2026-12-01)
   ],
 
   properties: {
@@ -161,8 +161,9 @@ window.PACKAGE_CONFIG = {
         packages: { nonac: { cottage: { 2: 3900, 3: 2500, 4: 2000, 5: 1700 }, room: { 2: 2000, 3: 1800 } } },
       }],
       // Room only plan, per night: each adult / child above what the room's rate
-      // covers, and each extra bed. PLACEHOLDER.
-      extras: { adult: 600, child: 300, bed: 500 },
+      // covers, and each extra bed. `bed` (extra mattress) confirmed by the owner
+      // 2026-12-01; adult / child PLACEHOLDER.
+      extras: { adult: 600, child: 300, bed: 700 },
       // Children this age pay; younger stay free.
       checkIn: "12:00 PM",
       checkOut: "10:00 AM",
@@ -173,8 +174,8 @@ window.PACKAGE_CONFIG = {
         { id: "decor", group: "Extras", name: "Room decoration", price: 1500, unit: "stay" },
         { id: "bbq", group: "Extras", name: "BBQ dinner", price: 400, unit: "person" },
       ],
-      gst: 5, // PLACEHOLDER — confirm with your accountant
-      advance: 50, // % to confirm the booking. PLACEHOLDER
+      gst: 5, // % on the room tariff (owner, 2026-12-01)
+      advance: 50, // % to confirm the booking (owner, 2026-12-01)
       validDays: 3, // PLACEHOLDER
       // PLACEHOLDER — deliberately empty rather than a made-up ID, so no guest
       // can ever pay into the wrong account. Fill in e.g.
@@ -231,8 +232,8 @@ window.PACKAGE_CONFIG = {
         { id: "decor", group: "Extras", name: "Room decoration", price: 1500, unit: "stay" },
         { id: "bbq", group: "Extras", name: "BBQ dinner", price: 400, unit: "person" },
       ],
-      gst: 5, // PLACEHOLDER
-      advance: 50, // PLACEHOLDER
+      gst: 0, // The Resort charges no GST (owner, 2026-12-01)
+      advance: 50, // % to confirm the booking (owner, 2026-12-01)
       validDays: 3, // PLACEHOLDER
       // The resort's Paytm QR, cropped to the code (no phone number on it).
       upi: { id: "paytmqr5fsm78@ptys", payee: "Chamtaburu Eco Resort", qr: "/package/resort-upi-qr.png" },

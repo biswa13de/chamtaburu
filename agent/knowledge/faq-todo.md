@@ -6,36 +6,21 @@ a sentence or two each; say if the answer differs between the Village and
 the Resort. The list grows from the WhatsApp chat export (Phase 0) and from
 the weekly review of chats the assistant couldn't answer.
 
+The owner's answers of 2026-12-01 (stay, food, payments, car hire) are in
+`faq.md`.
+
 ## Getting there
+
 - Nearest railway stations and the distance / drive time to each property.
-- Can the team arrange pickup from the station, and from Ranchi or Kolkata?
+- Can the team arrange pickup from Ranchi or Kolkata (the website lists
+  Purulia and Barabhum pickups)?
 - Is the road to the property fine for small cars at night?
-- Is there parking, and is it free?
+- Is there parking, and is it free? (The Package Generator's inclusions say
+  "Free parking".)
 
-## Stay
-- Early check-in or late check-out: possible, and is there a charge?
-- Extra mattress or extra bed: available, and the price?
-- Children: from what age is a child charged? (rates.js has "5–10 yrs" for the Resort.)
-- Pets allowed?
-- Is alcohol allowed in rooms or on the lawn?
-- Is there Wi-Fi and phone signal in the rooms? Which networks work?
-- Hot water all day?
-- Power cuts: is there a generator or inverter backup?
-- Is there a TV / AC in every room? (Village: TV everywhere, AC in 02–04.)
-- Smoking rules.
-- Group bookings, events, weddings, corporate outings: possible, and who to talk to?
+## Prices still to confirm
 
-## Food
-- Is food available for guests on room-only stays (à la carte)?
-- Jain / no onion-garlic / pure veg meals on request?
-- Can guests order outside food or cook?
-- Is a bonfire possible every night, and what does it cost? (rates.js has bonfire add-on prices by kg.)
-
-## Payments
-- Ways to pay the advance and the balance (UPI, card, cash, bank transfer).
-- Is the advance 50%? (rates.js marks it as a placeholder.)
-- GST rate on room tariff. (rates.js marks 5% as a placeholder.)
-
-## Car hire and sightseeing
-- Are the car hire prices in rates.js final (pickup / drop, day tours)?
-  If yes, the assistant can quote them.
+- Resort extra mattress price (the Village's is ₹700 per night).
+- Package (all meals) rates outside the Celebration season, and the other
+  add-ons (nature trail, room decoration, BBQ dinner): placeholders in
+  rates.js, so the assistant doesn't quote them.
