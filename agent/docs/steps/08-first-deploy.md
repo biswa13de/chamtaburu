@@ -48,10 +48,15 @@ chat, 60 per visitor per hour.
 `/p/*` rule. It goes live with the next website deploy (GitHub Actions on
 merge). Same origin, so no CORS or CSP change.
 
-If that hosting deploy fails with a permission error, the GitHub deploy
-account can't see the function: give it the read-only roles
-`roles/cloudfunctions.viewer` and `roles/run.viewer` (owner's OK first). The
-sites keep serving the previous version until then.
+**Checked on the PR #49 preview channel**, which GitHub Actions deployed with
+this rewrite, so its deploy account can deploy a function rewrite:
+
+- `POST /api/chat` on each preview site answers as its own property (the
+  function reads the site from the host name).
+- On a phone-sized headless browser with `?chat=1`: open the panel, ask "Is a
+  non-AC cottage free 15 to 17 Jan for 2 adults? Is there a pool?". The reply
+  has the live calendar price, "not sure" about the pool, three "Request to
+  book" buttons and "Continue on WhatsApp", in about 10 s.
 
 ## To redeploy after a change
 
@@ -65,6 +70,6 @@ well as code changes.
 
 ## Next
 
-- After the website deploy: test the panel on the live site with `?chat=1`.
+- After merge: test the panel on the live sites with `?chat=1`.
 - Firestore TTL policies on `chatSessions.expireAt` and `chatLimits.expireAt`.
 - Gemini paid billing before guests see it, then `CHAT_LIVE = true`.
