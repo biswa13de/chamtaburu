@@ -30,6 +30,8 @@ export interface Knowledge {
     name: string;
     domain: string;
     whatsapp: string;
+    /** The number to call, as the website shows it ("+91 98765 43210"); "" if none. */
+    phone: string;
     email: string;
     checkIn: string;
     checkOut: string;

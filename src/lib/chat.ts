@@ -25,7 +25,7 @@ export function chatEnabled(): boolean {
 }
 
 export interface ChatAction {
-  type: 'book' | 'whatsapp';
+  type: 'book' | 'whatsapp' | 'call';
   label: string;
   url: string;
 }
@@ -72,8 +72,12 @@ const WHATSAPP: ChatAction = {
   label: 'Message us on WhatsApp',
   url: `https://wa.me/${currentSite.whatsapp}`,
 };
+const phone = currentSite.phones[0];
+const CALL: ChatAction | null = phone
+  ? { type: 'call', label: `Call ${phone}`, url: `tel:${phone.replace(/\s+/g, '')}` }
+  : null;
 
-/** Sends one message; never throws (a failure becomes a reply with a WhatsApp button). */
+/** Sends one message; never throws (a failure becomes a reply with call and WhatsApp buttons). */
 export async function sendChat(
   sessionId: string,
   message: string,
@@ -98,8 +102,8 @@ export async function sendChat(
     sessionId,
     reply: {
       from: 'assistant',
-      text: "Sorry, I can't answer right now. Please message the team on WhatsApp.",
-      actions: [WHATSAPP],
+      text: "Sorry, I can't answer right now. Please call us or message the team on WhatsApp.",
+      actions: CALL ? [CALL, WHATSAPP] : [WHATSAPP],
     },
   };
 }

@@ -4,7 +4,9 @@ import type { Menu } from '../menu.ts';
 
 /** A button shown under the assistant's reply, built from a tool's result. */
 export type Action =
-  { type: 'book'; label: string; url: string } | { type: 'whatsapp'; label: string; url: string };
+  | { type: 'book'; label: string; url: string }
+  | { type: 'whatsapp'; label: string; url: string }
+  | { type: 'call'; label: string; url: string };
 
 /** A booking request in the website's shape (src/lib/bookingRequest.ts, firestore.rules). */
 export interface BookingRequestDoc {

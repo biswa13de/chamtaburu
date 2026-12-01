@@ -29,9 +29,19 @@ function ActionButton({ a }: { a: ChatAction }) {
   const cls =
     a.type === 'whatsapp'
       ? 'bg-[#1f8f4e] text-white hover:opacity-90'
-      : 'bg-forest/10 text-forest hover:bg-forest hover:text-white';
+      : a.type === 'call'
+        ? 'bg-forest text-white hover:opacity-90'
+        : 'bg-forest/10 text-forest hover:bg-forest hover:text-white';
   const base = `inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${cls}`;
-  // Links to this site's own pages stay in the app; WhatsApp and the other site open normally.
+  // Links to this site's own pages stay in the app; a call dials in place;
+  // WhatsApp and the other site open in a new tab.
+  if (a.type === 'call' && a.url.startsWith('tel:')) {
+    return (
+      <a href={a.url} className={base}>
+        {a.label}
+      </a>
+    );
+  }
   if (a.url.startsWith('/')) {
     return (
       <Link to={a.url} className={base}>

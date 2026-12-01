@@ -272,6 +272,8 @@ function buildSite(key, content, rates, faq) {
       name: site.name,
       domain: site.domain,
       whatsapp: site.whatsapp,
+      // The number the website's own call buttons use (src/content: `phones[0]`).
+      phone: site.phones?.[0] ?? '',
       email: site.email,
       checkIn: site.checkIn,
       checkOut: site.checkOut,
