@@ -250,7 +250,7 @@ Name: ...
 Phone: ...
 ```
 
-Routed by property — Village → **9242748100**, Resort → **8918550242**. Arriving with
+Routed by property — Village → **9876543210**, Resort → **9876501234**. Arriving with
 full details means fewer round-trips before a confirmed booking.
 
 **Secondary — saved and emailed.** The same form also saves the enquiry to Firestore
