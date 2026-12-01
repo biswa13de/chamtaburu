@@ -546,7 +546,7 @@
     const f = {};
     FIELDS.forEach((id) => (f[id] = $(id).value));
     f.gstIncl = $("gstIncl").value === "1";
-    return { propKey, rooms, addons, custom, edits, fromReq, f, editing: saved && { code: saved.code, ref: saved.ref, url: saved.url } };
+    return { propKey, rooms, addons, custom, edits, fromReq, f, trip: tripLegs, editing: saved && { code: saved.code, ref: saved.ref, url: saved.url } };
   }
   function restore(d) {
     setProperty(d.propKey);
@@ -568,6 +568,9 @@
     renderAddons();
     renderCustom();
     saved = d.editing ? { ...d.editing, key: null } : null;
+    // A trip's other parts; `linked` because they were linked when this was saved.
+    tripLegs = Array.isArray(d.trip) ? d.trip.filter((l) => l && /^[2-9A-HJKMNP-Z]{6}$/.test(l.code) && C.properties[l.p]) : [];
+    if (saved && tripLegs.length) saved.linked = true;
     showEditing();
   }
 
@@ -594,6 +597,7 @@
     $("done").hidden = true;
     saved = null;
     fromReq = null;
+    tripLegs = [];
     showEditing();
     setProperty(propKey);
     update();
@@ -603,6 +607,8 @@
   $("doneNew").addEventListener("click", newPackage);
   $("editNew").addEventListener("click", newPackage);
   $("doneClose").addEventListener("click", () => ($("done").hidden = true));
+  $("editTrip").addEventListener("click", continueTrip);
+  $("doneTrip").addEventListener("click", continueTrip);
   $("doneList").addEventListener("click", () => { $("done").hidden = true; if (saved) goToPackage(saved.ref); });
 
   // Adds each rates.js event on the stay's nights to Inclusions, and takes it
@@ -638,6 +644,28 @@
       .map((x) => `${P.nightsLabel(x.d)}: ${x.r.q > 1 ? x.r.q + " × " : ""}${x.room.name}${x.r.ac && x.room.ac ? " (AC)" : ""}`);
   }
 
+  // "2 × 01 Shal Shanti, 06 Jharna Neer", or a split stay's schedule.
+  function roomsText() {
+    const split = schedule();
+    return split.length ? split.join(" · ") : rooms.filter((r) => r.q).map((r) => {
+      const room = prop.rooms.find((x) => x.id === r.id);
+      return (r.q > 1 ? r.q + " × " : "") + room.name + (r.ac && room.ac ? " (AC)" : "");
+    }).join(", ");
+  }
+
+  /*
+   * Trips: a stay at both properties (Eco Resort on 24 Dec, then Eco Village
+   * 25–26 Dec) is two packages, one per property, so each keeps its own rooms,
+   * rates, GST, calendar and Today sheet. They're linked: each quote's `tr`
+   * lists every part's code by check-in, and the guest gets one message and
+   * one page for the whole trip, with one advance paid to the Village (the
+   * owner's choice). `tripLegs` are the other parts of the package on screen:
+   * [{ code, ref, p, ci, co }].
+   */
+  let tripLegs = [];
+  const tripCodes = (own) => [...tripLegs, { code: own, ci: $("ci").value }]
+    .sort((a, b) => (a.ci < b.ci ? -1 : a.ci > b.ci ? 1 : 0)).map((l) => l.code);
+
   function quoteData() {
     const st = state();
     const r = result;
@@ -650,6 +678,8 @@
       mn: r.pkg ? 1 : 0, // a package plan, so the guest page shows the menu
       ft: features(),
       ...(schedule().length ? { rs: schedule() } : {}), // a split stay: which room on which nights
+      rm: roomsText(), // the rooms in a line, for a trip's message and page
+      ...(tripLegs.length && saved ? { tr: tripCodes(saved.code) } : {}), // a trip: every part's code
       ev: events().map((ev) => ev.id), // the guest page shows each one's card
       inc: lines("inclusions"), exc: lines("exclusions"), note: $("note").value.trim(),
     };
@@ -672,18 +702,43 @@
       const x = packages.find((p) => p.code === saved.code);
       if (x && x.status === "confirmed") syncRooms(saved.code, propKey, true, form).then((note) => note && toast(note));
     } else {
-      const code = await P.saveQuote(propKey, (c) => ({ ...data, id: `${prop.prefix}-${c}` }), form, await token(), manager.id);
+      const code = await P.saveQuote(propKey, (c) => ({ ...data, id: `${prop.prefix}-${c}`, ...(tripLegs.length ? { tr: tripCodes(c) } : {}) }), form, await token(), manager.id);
       saved = { code, key, data, ref: `${prop.prefix}-${code}`, url: viewUrl(code) };
+      // The saved quote has its own code in `tr`, which quoteData now adds too.
+      if (tripLegs.length) Object.assign(saved, { key: JSON.stringify(quoteData()), data: quoteData() });
       if (fromReq) {
         const req = fromReq;
         fromReq = null;
         P.setRequestStatus(req, "quoted", await token(), manager.id, code).then(loadRequests).catch((e) => console.error(e));
       }
     }
+    if (tripLegs.length && !saved.linked) saved.linked = await linkTrip();
     showEditing();
     store.set(DRAFT_KEY, snapshotForm());
     loadPackages();
     return saved;
+  }
+
+  // Tells the other parts of a trip about this one: their quote's `tr` (so
+  // their link shows the whole trip) and their form's `trip` (so Edit keeps it).
+  async function linkTrip() {
+    const tr = tripCodes(saved.code);
+    const me = { code: saved.code, ref: saved.ref, p: propKey, ci: $("ci").value, co: $("co").value };
+    try {
+      for (const leg of tripLegs) {
+        const t = await token();
+        const [q, form] = await Promise.all([P.loadQuote(leg.code), P.loadForm(leg.code, t)]);
+        if (!q || !form) throw new Error("trip part missing: " + leg.code);
+        const trip = [...tripLegs.filter((l) => l.code !== leg.code), me];
+        if (JSON.stringify(q.tr) === JSON.stringify(tr) && JSON.stringify(form.trip) === JSON.stringify(trip)) continue;
+        await P.updateQuote(leg.code, { ...q, tr }, { ...form, trip }, t, manager.id);
+      }
+      return true;
+    } catch (e) {
+      console.error(e);
+      toast("Saved, but couldn't link it to the other part of the trip. Send again to retry.", true);
+      return false;
+    }
   }
 
   // The banner over the form while it holds a saved package.
@@ -691,6 +746,45 @@
     $("editing").hidden = !saved;
     if (saved) $("editingRef").textContent = saved.ref;
     $("tab-new").textContent = saved ? `Editing ${saved.ref}` : "+ New package";
+    $("tripNote").hidden = !tripLegs.length;
+    $("tripNote").textContent = tripLegs.length
+      ? `Trip with ${tripLegs.map((l) => `${l.ref} (${short(l.p)}, ${range(l.ci, l.co)})`).join(", ")}. Send sends the whole trip in one message, one advance paid to the Village.`
+      : "";
+    const other = otherProp();
+    const can = !!saved && !tripLegs.length && !!other;
+    ["editTrip", "doneTrip"].forEach((id) => {
+      $(id).hidden = !can;
+      if (other) $(id).textContent = `+ Continue the trip at ${short(other)}`;
+    });
+  }
+  // The other property, when this manager can make packages there.
+  const otherProp = () => Object.keys(C.properties).find((k) => k !== propKey && manager && manager.props.includes(k)) || "";
+
+  // Starts the next part of a trip at the other property: same guest, from this check-out.
+  async function continueTrip() {
+    if (!saved || busy) return;
+    if (!guard(false)) return;
+    let s;
+    try { s = await ensureSaved(); } catch { return toast("Couldn't save the package. Check the internet and try again."); }
+    const prev = { code: s.code, ref: s.ref, p: propKey, ci: $("ci").value, co: $("co").value };
+    const guest = { g: $("gName").value, ph: $("gPhone").value, a: result.adults, k: result.children };
+    const other = otherProp();
+    newPackage();
+    setProperty(other);
+    tripLegs = [prev];
+    $("gName").value = guest.g;
+    $("gPhone").value = guest.ph;
+    $("ci").value = prev.co;
+    $("co").min = P.addDays(prev.co, 1);
+    $("co").value = P.addDays(prev.co, 1);
+    const room = prop.rooms.find((x) => x.id === rooms[0].id);
+    Object.assign(rooms[0], { a: Math.max(1, Math.min(guest.a, room.max || room.adults)), k: guest.k });
+    syncEvents();
+    renderRooms();
+    showEditing();
+    update();
+    showTab("new");
+    toast(`Now the ${short(other)} part of the trip, from ${P.fmtDate(prev.co)}. Check the rooms and dates.`, true);
   }
 
   function viewUrl(code, key = propKey) {
@@ -701,16 +795,53 @@
     return `${location.origin}/p/${code}`;
   }
 
+  // The message for Send / Copy: the whole trip when this is part of one.
+  async function messageFor(s) {
+    if (!tripLegs.length) return message(s);
+    const others = await Promise.all(tripLegs.map((l) => P.loadQuote(l.code)));
+    if (others.some((q) => !q)) throw new Error("trip part missing");
+    return tripMessage(s, others);
+  }
+
+  // A trip in one message: each part, then one total and one advance, paid to the Village.
+  function tripMessage(s, others) {
+    const legs = [...others.map((q) => ({ q, key: q.p })), { q: { ...s.data, id: s.ref }, key: propKey }]
+      .sort((a, b) => (a.q.ci < b.q.ci ? -1 : 1));
+    const first = legs[0];
+    const pay = C.properties[legs.some((l) => l.key === "village") ? "village" : first.key];
+    const tot = legs.reduce((n, l) => n + (l.q.tot || 0), 0);
+    const adv = legs.reduce((n, l) => n + (l.q.adv || 0), 0);
+    const a = Math.max(...legs.map((l) => l.q.a || 0)), k = Math.max(...legs.map((l) => l.q.k || 0));
+    const vu = legs.map((l) => l.q.vu).filter(Boolean).sort()[0];
+    const out = [`*Chamtaburu · your trip*`, `Hello ${s.data.g}, here is your stay package for both our properties 🌿`, ""];
+    legs.forEach((l, i) => {
+      const p = C.properties[l.key];
+      out.push(`*${i + 1}. ${p.name}*`, `📅 ${range(l.q.ci, l.q.co)} · ${P.plural(l.q.n || P.nightsBetween(l.q.ci, l.q.co), "night")}`, `🕛 Check-in ${p.checkIn} · Check-out ${p.checkOut}`);
+      if (l.q.rm) out.push(`🏡 ${l.q.rm}`);
+      if (l.q.mn) out.push("🍽 All meals included");
+      out.push("");
+    });
+    out.push(`👥 ${P.plural(a, "adult")}${k ? ", " + P.kids(k) : ""}`);
+    out.push(`💰 Total for the trip *${P.inr(tot)}*${legs.some((l) => l.q.gp) ? " (incl. GST where it applies)" : ""}`);
+    if (adv) out.push(`✅ Advance to confirm: *${P.inr(adv)}*`);
+    if (pay.payLink) out.push(`💳 Pay online: ${pay.payLink}`);
+    out.push("", "Full details & confirm here:", viewUrl(tripCodes(s.code)[0], first.key), "");
+    out.push(`Ref ${legs.map((l) => l.q.id).join(" + ")}${vu ? " · valid till " + P.fmtDate(vu) : ""}`);
+    const calls = P.bookingCalls(pay);
+    if (!calls.length) out.push(`${manager.name} · ${P.prettyPhone(P.contactFor(manager.phone, propKey))}`);
+    else {
+      out.push(manager.name);
+      calls.forEach((c) => out.push(`📞 ${c.name} · ${P.prettyPhone(c.phone)}`));
+    }
+    return out.join("\n");
+  }
+
   // Short on purpose: the guest reads it on a phone, and the link has the full breakdown.
   function message(s) {
     const d = s.data;
     const sameYear = d.ci.slice(0, 4) === d.co.slice(0, 4);
     const from = sameYear ? P.fmtDate(d.ci).replace(/ \d{4}$/, "") : P.fmtDate(d.ci);
-    const split = schedule();
-    const roomText = split.length ? split.join(" · ") : rooms.filter((r) => r.q).map((r) => {
-      const room = prop.rooms.find((x) => x.id === r.id);
-      return (r.q > 1 ? r.q + " × " : "") + room.name + (r.ac && room.ac ? " (AC)" : "");
-    }).join(", ");
+    const roomText = roomsText();
 
     const out = [
       `*${prop.name}*`,
@@ -799,9 +930,9 @@
 
   $("send").addEventListener("click", () => {
     if (!guard()) return;
-    withSaved((s) => {
-      openTab(`https://wa.me/${P.waNumber($("gPhone").value)}?text=${encodeURIComponent(message(s))}`);
-      done(s, "saved and opened in WhatsApp");
+    withSaved(async (s) => {
+      openTab(`https://wa.me/${P.waNumber($("gPhone").value)}?text=${encodeURIComponent(await messageFor(s))}`);
+      done(s, tripLegs.length ? "and the rest of the trip opened in WhatsApp" : "saved and opened in WhatsApp");
     });
   });
   $("preview").addEventListener("click", () => {
@@ -812,7 +943,7 @@
   $("copy").addEventListener("click", () => {
     if (!guard(false)) return;
     withSaved(async (s) => {
-      try { await navigator.clipboard.writeText(message(s)); done(s, "saved, message copied"); }
+      try { await navigator.clipboard.writeText(await messageFor(s)); done(s, tripLegs.length ? "saved, trip message copied" : "saved, message copied"); }
       catch { toast("Couldn't copy. Use Send on WhatsApp instead."); }
     });
   });
@@ -1046,9 +1177,12 @@
     const who = `made by ${P.esc((d.m && d.m.n) || "?")}` + (x.editedByName ? ` · edited by ${P.esc(x.editedByName)}` : "");
     const follow = followUp(x);
     const remind = x.status === "sent" && ahead(d);
+    // A trip: the other part(s), by Ref when they're in the list.
+    const partners = tripPartners(x).map((c) => { const y = packages.find((p) => p.code === c); return (y && y.q.id) || c; });
     return `<li data-code="${P.esc(x.code)}"${follow ? ' class="follow"' : ""}>
       <div class="r1"><a class="ref" href="${P.esc(url)}" target="_blank" rel="noopener">${P.esc(ref)}</a>${follow ? '<span class="pill">Follow up</span>' : ""}<b class="grow">${P.esc(d.g || "—")}</b><span class="amt">${P.inr(d.tot || 0)}</span></div>
       <div class="what">${tag(d.p)} ${P.esc(stay)}</div>
+      ${partners.length ? `<div class="meta"><span class="pill trip">Trip</span> with ${P.esc(partners.join(", "))}</div>` : ""}
       <div class="meta">${state} · ${who}${reqCode ? ` · from request <button type="button" class="link" data-goreq="${P.esc(reqCode)}">${P.esc(reqCode)}</button>` : ""}</div>
       <div class="foot"><select class="st-${P.esc(x.status)}" data-k="status" aria-label="Status of ${P.esc(ref)}">${opts}</select>
         <span class="grow">${ahead(d) && d.ci ? P.esc(until(d.ci)) : ""}</span>
@@ -1154,18 +1288,30 @@
     }
   }
 
+  // The other parts of a trip (`tr` on its quote), by code.
+  const tripPartners = (x) => (Array.isArray(x.q.tr) ? x.q.tr.filter((c) => c !== x.code) : []);
+
   $("pkgList").addEventListener("change", async (e) => {
     if (e.target.dataset.k !== "status") return;
     const code = e.target.closest("li").dataset.code;
     const x = packages.find((p) => p.code === code);
     const status = e.target.value;
-    const was = x.status;
     e.target.disabled = true;
     try {
-      await P.setStatus(code, status, await token(), manager.id);
-      Object.assign(x, { status, statusBy: manager.id, statusByName: manager.name });
-      const note = was === "confirmed" || status === "confirmed" ? await syncRooms(code, x.q.p, status === "confirmed") : "";
-      toast(`${x.q.id || code} marked ${STATUS[status].toLowerCase()}.` + (note ? " " + note : ""), !!note);
+      // A trip is one booking: every part gets the same status, each holding
+      // rooms in its own property's calendar.
+      const parts = [x, ...tripPartners(x).map((c) => packages.find((p) => p.code === c)).filter(Boolean)];
+      const notes = [];
+      for (const y of parts) {
+        if (y !== x && y.status === status) continue;
+        const was = y.status;
+        await P.setStatus(y.code, status, await token(), manager.id);
+        Object.assign(y, { status, statusBy: manager.id, statusByName: manager.name });
+        const note = was === "confirmed" || status === "confirmed" ? await syncRooms(y.code, y.q.p, status === "confirmed") : "";
+        if (note) notes.push(parts.length > 1 ? `${y.q.id || y.code}: ${note}` : note);
+      }
+      const what = parts.length > 1 ? `Trip ${parts.map((y) => y.q.id || y.code).join(" + ")}` : (x.q.id || code);
+      toast(`${what} marked ${STATUS[status].toLowerCase()}.` + (notes.length ? " " + notes.join(" ") : ""), !!notes.length);
     } catch (err) {
       console.error(err);
       toast("Couldn't change the status. Try again.");

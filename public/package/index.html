@@ -43,6 +43,8 @@ body:not(.formOpen) .bar,body:not(.formOpen) .done{display:none}
 .addon{display:grid;grid-template-columns:auto minmax(0,1fr) 56px 84px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .addon:last-child{border-bottom:none}
 .addon small{display:block;color:var(--muted);font-size:.78rem}
+.banner.trip{border-color:var(--forest);background:color-mix(in srgb,var(--forest) 10%,var(--paper))}
+.pill.trip{background:var(--forest);color:var(--paper)}
 .done{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 32px));background:var(--paper);border:1px solid var(--forest);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 .done span{flex:1 1 auto;min-width:0;font-size:.92rem}
 .grp{margin:14px 0 0;font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -224,7 +226,9 @@ ul.cards .link{font:inherit;font-size:inherit;background:none;border:0;padding:0
     <section id="panel-new" role="tabpanel" aria-labelledby="tab-new" hidden>
     <p class="banner" id="placeholderBanner" hidden><strong>Placeholder prices.</strong> Some rates, add-ons and terms are not confirmed yet. Check the total before you send.</p>
     <p class="banner editing" id="editing" hidden><span>Editing <strong id="editingRef"></strong>. Saving updates the same link the guest has.</span>
-      <button class="btn small" type="button" id="editNew">Start a new package</button></p>
+      <button class="btn small" type="button" id="editNew">Start a new package</button>
+      <button class="btn small" type="button" id="editTrip" hidden>+ Continue the trip</button></p>
+    <p class="banner trip" id="tripNote" hidden></p>
 
     <form id="form" autocomplete="off">
       <div class="card">
@@ -313,6 +317,7 @@ ul.cards .link{font:inherit;font-size:inherit;background:none;border:0;padding:0
 <div class="done" id="done" role="status" hidden>
   <span id="doneText"></span>
   <button class="btn small primary" type="button" id="doneNew">Start a new package</button>
+  <button class="btn small" type="button" id="doneTrip" hidden>+ Continue the trip</button>
   <button class="btn small" type="button" id="doneList">See in Packages</button>
   <button class="btn small" type="button" id="doneClose" aria-label="Close">✕</button>
 </div>
@@ -321,6 +326,6 @@ ul.cards .link{font:inherit;font-size:inherit;background:none;border:0;padding:0
 
 <script src="/package/rates.js?v=3"></script>
 <script src="/package/package-core.js?v=6"></script>
-<script src="/package/generator.js?v=7"></script>
+<script src="/package/generator.js?v=8"></script>
 </body>
 </html>

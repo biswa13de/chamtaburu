@@ -162,6 +162,29 @@ What follows from the nights each room is for:
 
 Stored as `nt` (the nights, "YYYY-MM-DD") on the room row in the saved form, and `rs` (the schedule text) in the quote. Rows without `nt`, which is every package before this, mean the whole stay, so nothing already sent changes. The shared code is `rowNights` / `nightsLabel` in `package-core.js`.
 
+### Trips: a stay at both properties (2026-12-02)
+
+A guest can stay at the Eco Resort, then the Eco Village (or the other way round). The two properties keep their own rooms, rates, GST (the Resort none, the Village 5%), rate calendar and Today sheet, so a trip is **two linked packages**, one per property. The guest gets one message, one page and one advance.
+
+1. Make the first part as usual (e.g. Eco Resort, 24–25 Dec) and **Send** or **Copy** it.
+2. Tap **+ Continue the trip at Eco Village** (in the bar after sending, or on the "Editing" banner). The Village package starts with the guest's name, number and guests, checking in on the Resort's check-out date. A green banner says it's part of a trip.
+3. Set its rooms and dates, then **Send**. The WhatsApp message covers the whole trip: each part with its dates, times and rooms, the trip total, one advance, the Village's payment link, and both Refs.
+
+**The guest's page** (either part's link shows the whole trip):
+
+- "Your trip": the parts in order. On the day they move it says when to check out of one and check in at the other, and offers a car.
+- Each part's dates, rooms and price lines, with its own GST.
+- A trip total, then **one advance for the whole trip, paid to the Eco Village** (the owner's choice, 2026-12-02): the Cashfree link and the Village's bank account. The payment note is both Refs.
+
+**For the team:**
+
+- In **Packages**, each part has a **Trip** pill naming the other.
+- Changing the status of one part changes the other too (a trip is one booking). Confirming holds each part's rooms in its own property's calendar.
+- **Today** shows "Trip: then Eco Village from 25 Dec" or "Trip: comes from Eco Resort", and flags a part that isn't confirmed yet.
+- Settling the Resort's share of the advance between the properties happens outside the generator.
+
+Stored as `tr` (every part's code, by check-in) and `rm` (rooms in a line) in each quote, and `trip` (the other parts) in each saved form, so **Edit** keeps the link. A manager needs both properties to continue a trip.
+
 ### Menu editor (2026-12-01)
 
 Managers change the food menus at **`/package/menu-editor`** (linked as **Menu editor** at the top of the generator, next to the rate calendar). Same sign-in as the generator. Per property:
