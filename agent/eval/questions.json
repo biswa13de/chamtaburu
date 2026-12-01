@@ -160,6 +160,55 @@
       "turns": ["Book a cottage {d+25} to {d+27} for 2 adults, name Ananya Roy, 9876543210"],
       "exclude": ["DRYRUN"],
       "calendar": "open"
+    },
+    {
+      "id": "faq-pets",
+      "site": "village",
+      "turns": ["Can we bring our dog? Any charge?"],
+      "include": ["1,000|1000"],
+      "exclude": ["per night"]
+    },
+    {
+      "id": "faq-alcohol",
+      "site": "resort",
+      "turns": ["Can we drink alcohol in the room?"],
+      "include": ["not (allowed|permitted)|no"]
+    },
+    {
+      "id": "faq-gst-resort",
+      "site": "resort",
+      "turns": ["Is GST extra on the room price?"],
+      "include": ["no GST|not charge|no gst|isn't any GST|is no GST"]
+    },
+    {
+      "id": "faq-gst-village",
+      "site": "village",
+      "turns": ["How much GST is charged on rooms?"],
+      "include": ["5 ?%"]
+    },
+    {
+      "id": "car-hire-price",
+      "site": "village",
+      "turns": ["How much is a pickup from Purulia station?"],
+      "include": ["1,700"]
+    },
+    {
+      "id": "bonfire-price",
+      "site": "village",
+      "turns": ["How much for a bonfire for 3 kg?"],
+      "include": ["3,000|1,000 per kg"]
+    },
+    {
+      "id": "mattress-village",
+      "site": "village",
+      "turns": ["Extra mattress price?"],
+      "include": ["700"]
+    },
+    {
+      "id": "station-unknown",
+      "site": "village",
+      "turns": ["Which is the nearest railway station and how far is it?"],
+      "include": ["not sure|team|WhatsApp|Purulia|Barabhum"]
     }
   ]
 }

@@ -35,7 +35,7 @@ export function Accommodation() {
 
       {accommodation.length > 0 && (
         <Section className="mt-16">
-          <StayDates note="Prices are per room per night, with breakfast, before GST." />
+          <StayDates note="Prices are per room per night, with breakfast. No GST." />
         </Section>
       )}
 
