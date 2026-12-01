@@ -110,8 +110,8 @@ export const village: SiteConfig = {
   key: 'village',
   name: 'Chamtaburu Eco Village',
   ...
-  whatsapp: '919242748100',
-  phones: ['+91 92427 48100'],
+  whatsapp: '919876543210',
+  phones: ['+91 98765 43210'],
   email: 'info@chamtaburu.in',
   address: {
     street: 'Matha, Matha Forest',
@@ -131,7 +131,7 @@ export const village: SiteConfig = {
   India. Example: a number `98765 43210` becomes `919876543210`.
 - `phones` is the human-readable version shown on the Contact page, WITH the `+` and
   spaces: `'+91 98765 43210'`. You can list more than one by adding another entry inside
-  the square brackets: `phones: ['+91 92427 48100', '+91 98765 43210']`.
+  the square brackets: `phones: ['+91 98765 43210', '+91 98765 01234']`.
 
 Keep both in sync — `whatsapp` is what the "Chat on WhatsApp" buttons actually dial, so
 if you change the number, update both fields, not just one.

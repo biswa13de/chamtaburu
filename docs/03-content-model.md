@@ -71,8 +71,8 @@ export const village: SiteConfig = {
   legalName: 'Chamtaburu Eco Village & Resort Pvt. Ltd.',
   tagline: 'Nature, Tribal Culture & Modern Comfort in Harmony.',
   domain: 'chamtaburu.in',
-  whatsapp: '919242748100',
-  phones: ['+91 92427 48100'],
+  whatsapp: '919876543210',
+  phones: ['+91 98765 43210'],
   email: 'info@chamtaburu.in',
   address: {
     street: 'Matha, Matha Forest',
@@ -90,8 +90,8 @@ export const resort: SiteConfig = {
   name: 'Chamtaburu Eco Resort',
   legalName: 'Chamtaburu Eco Village & Resort Pvt. Ltd.',
   domain: 'resort.chamtaburu.in',
-  whatsapp: '918918550242',
-  phones: ['+91 89185 50242'],
+  whatsapp: '919876501234',
+  phones: ['+91 98765 01234'],
   email: 'info@chamtaburu.in',
   address: {
     street: 'Sankupi, Matha Forest',
@@ -111,7 +111,7 @@ export const resort: SiteConfig = {
 |---|---|---|
 | `info@chamtaburu.com` | `info@chamtaburu.in` | Domain mismatch fixed |
 | `+91 700325792` | *removed* | 9 digits — not a valid Indian mobile number |
-| `+91 8918550242` listed under Village | Resort | Per your assignment |
+| `+91 9876501234` listed under Village | Resort | Per your assignment |
 | Single shared address | Separate per property | Matha vs Sankupi |
 | No GSTIN anywhere | `19AAUFC4653K1ZR` | Required on invoices and the legal page |
 

@@ -168,7 +168,7 @@ under ~200 kB.
 
 - [x] `EnquiryForm` — dates, cottage, guests, name, phone; client-side validation
 - [x] WhatsApp deep link with pre-composed message, routed per property
-      (Village `919242748100`, Resort `918918550242`)
+      (Village `919876543210`, Resort `919876501234`)
 - [x] Email fallback to `info@chamtaburu.in` via Formspree (see note — Web3Forms was
       tried first and dropped). Replaced on 2026-11-27, when Formspree's free 50 a month
       ran out: enquiries are saved to Firestore and emailed by a Google Apps Script

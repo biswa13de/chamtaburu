@@ -24,8 +24,8 @@ guest on WhatsApp in one tap.
 ## Known constraints (from the existing repo)
 
 - Site is static on Firebase Hosting — **no backend, no database** ([02-architecture.md](02-architecture.md) §4 cost rules).
-- Two builds: Village (`chamtaburu.in`, WhatsApp 9242748100) and Resort
-  (`resort.chamtaburu.in`, WhatsApp 8918550242).
+- Two builds: Village (`chamtaburu.in`, WhatsApp 9876543210) and Resort
+  (`resort.chamtaburu.in`, WhatsApp 9876501234).
 - Precedent: `/menu` is a standalone page in `public/menu/` that picks
   Village/Resort data by hostname — the generator can follow the same pattern.
 - Rates already in code: Resort room types in `src/content/resort.ts`
@@ -70,7 +70,9 @@ guest on WhatsApp in one tap.
 
 Also: `/package` and `/p/` are `Disallow`ed in `robots.txt` and both pages are `noindex`. The guest page has a WhatsApp preview card (property photo + "Your stay package").
 
-**Managers (2026-10-31):** Demo Manager, Nirmal, Khushi, Shyam (both properties, contact number 92427 48100). They are added in Firestore, not in the repo. The demo login is kept on purpose, as a Firebase test number (fixed code, no SMS).
+**Room names on packages (2026-12-02):** the Village's first-floor rooms are "First-floor Triple Room (108 / 111)" and "First-floor Double Room (109 / 110)", as on the website. The rate calendar still calls their rows T1 / T2. Room-only packages leave out the default "Meals as per the selected plan" line under Included.
+
+**Managers (2026-10-31):** Demo Manager, Nirmal, Khushi, Shyam (both properties, contact number 98765 43210). They are added in Firestore, not in the repo. The demo login is kept on purpose, as a Firebase test number (fixed code, no SMS).
 
 ### Managers
 
@@ -78,7 +80,7 @@ Managers are **not** in the repo, so their phone numbers never reach git or any 
 
 - **Document ID**: the sign-in number with `+91`, e.g. `+919876543210` (no spaces).
 - `name` (string): shown on the package as the contact person.
-- `phone` (string, optional): contact number shown to the guest, e.g. `919242748100`. It must be a property's number or listed in `contacts` in `rates.js`, otherwise the property's number is shown. Leave it out to use the property's. _2026-11-01:_ for now, Village packages show **Call Booking Manager 1** (the Resort's number) and **Call Booking Manager 2** (the Village's) in place of the manager's Call button, and both numbers in the WhatsApp message (`bookingManagers: ["resort", "village"]` on the Village in `rates.js`).
+- `phone` (string, optional): contact number shown to the guest, e.g. `919876543210`. It must be a property's number or listed in `contacts` in `rates.js`, otherwise the property's number is shown. Leave it out to use the property's. _2026-11-01:_ for now, Village packages show **Call Booking Manager 1** (the Resort's number) and **Call Booking Manager 2** (the Village's) in place of the manager's Call button, and both numbers in the WhatsApp message (`bookingManagers: ["resort", "village"]` on the Village in `rates.js`).
 - `props` (array, optional): `village`, `resort` or both. Leave it out for both.
 - `uid` (string, only for password sign-in): the UID of the manager's password account (below).
 - `role` (string, optional): `admin` for the owner. An admin also approves travel partners and sets the B2B discounts, for both properties whatever `props` says.
@@ -174,6 +176,10 @@ A guest can stay at the Eco Resort, then the Eco Village (or the other way round
 
 - "Your trip": the parts in order. On the day they move it says when to check out of one and check in at the other, and offers a car.
 - Each part's dates, rooms and price lines, with its own GST.
+- **For your whole trip** (2026-12-02):
+  - Car hire and tours are listed once, whichever part carries their price, with the pickup dated on arrival and the drop on departure. Each part shows one "Car hire & tours" line so its total still adds up.
+  - Included and Not included appear once, and a line only one property has says which ("Daily breakfast (Eco Resort)").
+  - The footer names both properties.
 - A trip total, then **one advance for the whole trip, paid to the Eco Village** (the owner's choice, 2026-12-02): the Cashfree link and the Village's bank account. The payment note is both Refs.
 
 **For the team:**
