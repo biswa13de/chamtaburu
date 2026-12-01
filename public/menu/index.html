@@ -46,16 +46,16 @@ h1,h2,.serif{font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;fo
 @keyframes bloom{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 
 /* Info strip */
-.info{background:var(--forest);color:var(--paper);padding:18px 20px}
-.info .wrap{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+.info{background:var(--forest);color:var(--paper);padding:14px 18px;border-radius:8px;margin-top:10px}
+.info .wrap{margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
 .info b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:1.15rem}
 .info span{font-size:.9rem;opacity:.85}
-.notice{max-width:980px;margin:18px auto 0;padding:0 20px;text-align:center;color:var(--muted);font-size:.95rem}
+.notice{margin:14px 0 0;text-align:center;color:var(--muted);font-size:.95rem}
 .notice strong{color:var(--ink);font-weight:600}
 
 /* Nav */
-nav{position:sticky;top:0;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:18px}
-.navin{max-width:980px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:10px 20px;overflow-x:auto;scrollbar-width:none}
+nav{position:sticky;top:0;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:14px}
+.navin{margin:0 auto;display:flex;gap:8px;align-items:center;padding:10px 0;overflow-x:auto;scrollbar-width:none}
 .navin::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 14px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;white-space:nowrap}
 .chip:hover{border-color:var(--forest)}
@@ -64,7 +64,7 @@ nav{position:sticky;top:0;top:env(safe-area-inset-top,0px);z-index:5;background:
 :focus-visible{outline:2px solid var(--palash);outline-offset:2px}
 
 /* Menu */
-main{max-width:980px;margin:0 auto;padding:12px 20px 40px;columns:2 420px;column-gap:48px}
+main{margin:0 auto;padding:0 0 8px;columns:2 420px;column-gap:48px}
 section{break-inside:avoid;padding:26px 0 8px}
 section h2{font-size:1.75rem;margin:0 0 2px;color:var(--forest)}
 section .note{margin:0 0 10px;color:var(--muted);font-size:.9rem;font-style:italic}
@@ -72,8 +72,8 @@ ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:baseline;gap:10px;padding:7px 0}
 li .dot{flex:0 0 12px;height:12px;border:1.5px solid currentColor;border-radius:2px;display:grid;place-items:center;position:relative;top:1px}
 li .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-li.veg .dot{color:var(--veg)} li.egg .dot{color:var(--egg)} li.nonveg .dot{color:var(--nonveg)}
-li.nonveg .dot::after{border-radius:0;width:0;height:0;background:none;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid currentColor}
+.veg .dot{color:var(--veg)} .egg .dot{color:var(--egg)} .nonveg .dot{color:var(--nonveg)}
+li.nonveg .dot::after,.prices .nonveg .dot::after{border-radius:0;width:0;height:0;background:none;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid currentColor}
 li .name{flex:0 1 auto}
 li .qty{color:var(--muted);font-size:.85rem;white-space:nowrap}
 li .lead{flex:1 1 auto;border-bottom:1px dotted var(--line);min-width:16px;transform:translateY(-4px)}
@@ -82,13 +82,46 @@ li .price::before{content:"₹";font-weight:400;color:var(--muted);margin-right:
 body.vegonly li.egg, body.vegonly li.nonveg{display:none}
 body.vegonly section.empty{display:none}
 
-.legend{max-width:980px;margin:0 auto;padding:0 20px;display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.legend{margin:0 auto;padding:6px 0 0;display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .legend li{padding:0;display:flex;gap:6px;align-items:center}
 
-/* Package feature */
-.feature{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--palash);padding:18px 18px 10px;margin-top:10px;border-radius:4px}
+/* The two menus: dropdowns */
+.menus{max-width:980px;margin:22px auto 0;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+details.menu{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+details.menu[open]{background:transparent;border-color:transparent}
+details.menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+details.menu[open]>summary{border-color:var(--forest)}
+details.menu>summary::-webkit-details-marker{display:none}
+details.menu>summary:hover{border-color:var(--forest)}
+summary .st{flex:1 1 auto;min-width:0}
+summary .st b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:1.6rem;line-height:1.1;color:var(--forest)}
+summary .st span{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
+summary .st .sumprice{color:var(--palash);font-weight:600;font-size:.85rem;margin-top:6px}
+summary .st .sumprice:empty{display:none}
+.back{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:16px;z-index:2;color:var(--forest);font-size:.9rem;text-decoration:none;padding:6px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
+.back:hover{border-color:var(--forest)}
+summary .chev{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:var(--paper);transition:transform .2s}
+details.menu[open]>summary .chev{transform:rotate(180deg)}
+.panel{padding-top:6px}
 
-footer{background:var(--forest);color:var(--paper);text-align:center;padding:34px 20px 40px}
+/* Package menu */
+.pkg{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--palash);border-radius:6px;padding:6px 18px 14px;margin-top:10px}
+.prices{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.prices .dot{flex:0 0 12px;height:12px;border:1.5px solid currentColor;border-radius:2px;display:grid;place-items:center}
+.prices .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.prices div{flex:1 1 180px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.prices .amt{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.prices .amt::before{content:"₹";font-weight:400;color:var(--muted);margin-right:1px}
+.meal{padding:14px 0 4px;border-top:1px solid var(--line)}
+.meal:first-of-type{border-top:0}
+.meal h3{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:1.35rem;color:var(--forest);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.meal h3 small{font-family:"Inter",system-ui,sans-serif;font-size:.85rem;color:var(--muted)}
+.meal li{align-items:flex-start}
+.meal li .dot{top:5px}
+.meal li .what{display:block;color:var(--muted);font-size:.9rem}
+.pkgnote{color:var(--muted);font-style:italic;font-size:.9rem;margin:10px 0 0}
+
+footer{background:var(--forest);color:var(--paper);text-align:center;padding:34px 20px 40px;margin-top:34px}
 footer h2{margin:0 0 6px;font-size:1.6rem}
 footer p{margin:4px 0;opacity:.9}
 footer a{color:var(--paper);text-underline-offset:3px}
@@ -106,8 +139,9 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
 </head>
 <body>
 
+<a class="back" id="backLink" href="https://chamtaburu.in">← chamtaburu.in</a>
 <header class="hero">
-  <p class="kicker">Your comfort is our pride</p>
+  <p class="kicker" style="margin-top:14px">Your comfort is our pride</p>
   <h1 id="siteName">Chamtaburu<br>Eco Village</h1>
   <p class="tag" id="siteTag">Home-style food, cooked fresh in our village kitchen for every order.</p>
   <svg class="hills" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -124,25 +158,45 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
   </svg>
 </header>
 
-<div class="info"><div class="wrap">
-  <div><b>Breakfast</b> <span>7:30 – 10:30 am</span></div>
-  <div><b>Lunch</b> <span>12:00 – 3:00 pm</span></div>
-  <div><b>Dinner</b> <span>8:30 – 10:00 pm</span></div>
-</div></div>
+<div class="menus">
 
-<p class="notice">Everything is cooked to order, so <strong>please order at least 3 hours ahead</strong>. Our team will gladly help you plan your meals for the day.</p>
+<details class="menu" id="package" name="menus">
+  <summary>
+    <span class="st"><b>Package menu</b><span>Breakfast, lunch, evening snacks and dinner, all planned for you</span><span class="sumprice" id="pkgSummary"></span></span>
+    <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </summary>
+  <div class="panel"><div class="pkg" id="pkgMenu"></div></div>
+</details>
 
-<nav aria-label="Menu sections"><div class="navin" id="nav">
-  <label class="toggle"><input type="checkbox" id="vegToggle"> Veg only</label>
-</div></nav>
+<details class="menu" id="alacarte" name="menus">
+  <summary>
+    <span class="st"><b>À la carte menu</b><span>Thalis, posto specials, starters and more, cooked to order</span><span class="sumprice">Please order 3 hours ahead</span></span>
+    <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </summary>
+  <div class="panel">
+    <div class="info"><div class="wrap">
+      <div><b>Breakfast</b> <span>7:30 – 10:30 am</span></div>
+      <div><b>Lunch</b> <span>12:00 – 3:00 pm</span></div>
+      <div><b>Dinner</b> <span>8:30 – 10:00 pm</span></div>
+    </div></div>
 
-<ul class="legend" aria-label="Legend">
-  <li class="veg"><span class="dot"></span>Veg</li>
-  <li class="egg"><span class="dot"></span>Contains egg</li>
-  <li class="nonveg"><span class="dot"></span>Non-veg</li>
-</ul>
+    <p class="notice">Everything is cooked to order, so <strong>please order at least 3 hours ahead</strong>. Our team will gladly help you plan your meals for the day.</p>
 
-<main id="menu"></main>
+    <nav aria-label="Menu sections"><div class="navin" id="nav">
+      <label class="toggle"><input type="checkbox" id="vegToggle"> Veg only</label>
+    </div></nav>
+
+    <ul class="legend" aria-label="Legend">
+      <li class="veg"><span class="dot"></span>Veg</li>
+      <li class="egg"><span class="dot"></span>Contains egg</li>
+      <li class="nonveg"><span class="dot"></span>Non-veg</li>
+    </ul>
+
+    <main id="menu"></main>
+  </div>
+</details>
+
+</div>
 
 <footer>
   <h2>We'd love to cook for you</h2>
@@ -155,7 +209,8 @@ footer .calls a{border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-ra
   <p style="font-size:.85rem;opacity:.7;margin-top:14px">Prices in Indian Rupees.</p>
 </footer>
 
-<script src="/menu/menu-data.js?v=2"></script>
-<script src="/menu/menu.js?v=2"></script>
+<script src="/package/rates.js?v=3"></script>
+<script src="/menu/menu-data.js?v=3"></script>
+<script src="/menu/menu.js?v=3"></script>
 </body>
 </html>
