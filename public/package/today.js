@@ -116,15 +116,28 @@
   const phoneOf = (b) => P.waNumber((b.form && b.form.f && b.form.f.gPhone) || "");
   const balanceOf = (b) => Math.max(0, (b.q.tot || 0) - (b.q.adv || 0));
 
-  // "2 × Double Bedded (AC), 2 adults + 1 child each"
+  const rowsOf = (b) => ((b.form && b.form.rooms) || []).filter((r) => r.q);
+  // The nights a room row is for: all of the stay, or some (a split stay).
+  const nightsOf = (b, r) => P.rowNights(r, b.q.ci, b.q.co);
+  const roomName = (r) => { const room = roomOf(r.id); return (r.q > 1 ? r.q + " × " : "") + (room ? room.name : r.id) + (r.ac && room && room.ac ? " (AC)" : ""); };
+  // "2 × Double Bedded (AC), 2 adults + 1 child each", and "· 25–26 Dec" for a room on some nights only.
   function roomLines(b) {
     if (!b.form) return (b.q.l || []).filter((l) => !/^(Extra|Pickup|Drop|Day \d|Bonfire)/.test(l[0])).map((l) => l[0]);
-    return (b.form.rooms || []).filter((r) => r.q).map((r) => {
-      const room = roomOf(r.id);
-      const name = room ? room.name : r.id;
+    const all = P.nightsBetween(b.q.ci, b.q.co);
+    return rowsOf(b).map((r) => {
       const who = [r.a && P.plural(r.a, "adult"), r.k && P.kids(r.k)].filter(Boolean).join(" + ");
-      return `${r.q > 1 ? r.q + " × " : ""}${name}${r.ac && room && room.ac ? " (AC)" : ""}${who ? " · " + who + (r.q > 1 ? " each" : "") : ""}`;
+      const nts = nightsOf(b, r);
+      return `${roomName(r)}${who ? " · " + who + (r.q > 1 ? " each" : "") : ""}${nts.length < all ? " · " + P.nightsLabel(nts) : ""}`;
     });
+  }
+  // A split stay moving rooms on day `d`: "01 Shal Shanti → 02 Karam Kunja (AC)"; "" if not.
+  function roomChange(b, d) {
+    if (!(b.q.ci < d && d < b.q.co)) return "";
+    const rows = rowsOf(b);
+    const into = rows.filter((r) => nightsOf(b, r)[0] === d);
+    const out = rows.filter((r) => { const n = nightsOf(b, r); return P.addDays(n[n.length - 1], 1) === d; });
+    if (!into.length && !out.length) return "";
+    return `${out.map(roomName).join(", ") || "—"} → ${into.map(roomName).join(", ") || "—"}`;
   }
   // Cars, sightseeing, bonfire, decoration and the manager's own items.
   function extrasOf(b) {
@@ -162,6 +175,7 @@
       <div class="bkHead"><b>${P.esc(q.g || "Guest")}</b><span class="muted">${P.esc(q.id || b.code)}</span></div>
       <p class="bkLine">${P.esc(stayLine)} · ${P.esc([P.plural(q.a || 0, "adult"), q.k ? P.kids(q.k) : ""].filter(Boolean).join(", "))}</p>
       <ul class="bkRooms">${roomLines(b).map((r) => `<li>${P.esc(r)}</li>`).join("")}</ul>
+      ${kind === "stay" && roomChange(b, day) ? `<p class="bkLine change"><b>Room change today:</b> ${P.esc(roomChange(b, day))}</p>` : ""}
       <p class="bkLine">${P.esc(P.PLANS[planOf(b)] || "Plan not recorded")}${extras.length ? " · " + P.esc(extras.join(" · ")) : ""}</p>
       ${q.note ? `<p class="bkLine note">${P.esc(q.note)}</p>` : ""}
       <p class="bkLine">${kind === "dep" ? "Total" : "Balance to collect"}: <b>${P.inr(kind === "dep" ? q.tot || 0 : bal)}</b>${kind !== "dep" && q.adv ? ` <span class="muted">(total ${P.inr(q.tot || 0)}, advance ${P.inr(q.adv)})</span>` : ""}</p>
@@ -206,13 +220,17 @@
     $("day").value = day;
     document.querySelectorAll("#dayChips button").forEach((b) => b.setAttribute("aria-pressed", String(P.addDays(P.today(), Number(b.dataset.shift)) === day)));
     const { arr, dep, stay } = dayLists();
-    const rooms = (list) => list.reduce((s, b) => s + ((b.form && b.form.rooms) || []).reduce((n, r) => n + (r.q || 0), 0), 0);
+    // Rooms in use on `night(b)`: a split stay's later room isn't made ready on arrival day.
+    const rooms = (list, night) => list.reduce((s, b) => s + rowsOf(b).filter((r) => nightsOf(b, r).includes(night(b))).reduce((n, r) => n + (r.q || 0), 0), 0);
+    const moving = stay.filter((b) => roomChange(b, day));
+    const movingRooms = moving.reduce((s, b) => s + rowsOf(b).filter((r) => nightsOf(b, r)[0] === day).reduce((n, r) => n + (r.q || 0), 0), 0);
     const nice = new Date(day + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     $("dayTitle").textContent = (day === P.today() ? "Today · " : "") + nice;
     $("summary").innerHTML = [
-      `<li><b>${arr.length}</b> arriving${arr.length ? ` · ${P.plural(rooms(arr), "room")} to make ready by ${P.esc(prop.checkIn)}` : ""}</li>`,
-      `<li><b>${dep.length}</b> leaving${dep.length ? ` · ${P.plural(rooms(dep), "room")} to clean after ${P.esc(prop.checkOut)}` : ""}</li>`,
+      `<li><b>${arr.length}</b> arriving${arr.length ? ` · ${P.plural(rooms(arr, (b) => b.q.ci), "room")} to make ready by ${P.esc(prop.checkIn)}` : ""}</li>`,
+      `<li><b>${dep.length}</b> leaving${dep.length ? ` · ${P.plural(rooms(dep, (b) => P.addDays(b.q.co, -1)), "room")} to clean after ${P.esc(prop.checkOut)}` : ""}</li>`,
       `<li><b>${stay.length}</b> staying on</li>`,
+      moving.length ? `<li><b>${moving.length}</b> moving rooms · ${P.plural(movingRooms, "room")} to make ready</li>` : "",
       arr.some((b) => balanceOf(b) > 0) ? `<li>Collect on arrival: <b>${P.inr(arr.reduce((s, b) => s + balanceOf(b), 0))}</b></li>` : "",
     ].join("");
     const m = meals();
@@ -256,6 +274,7 @@
     const line = (b, kind) => {
       const parts = [b.q.g || "Guest", phoneOf(b) ? P.prettyPhone(phoneOf(b)) : "", roomLines(b).join(", "), `${b.q.a || 0}A${b.q.k ? "+" + b.q.k + "C" : ""}`];
       if (kind !== "dep") parts.push(P.PLANS[planOf(b)] || "");
+      if (kind === "stay" && roomChange(b, day)) parts.push(`room change today: ${roomChange(b, day)}`);
       if (kind === "arr") parts.push(`till ${P.fmtDate(b.q.co).replace(/ \d{4}$/, "")}`, ...extrasOf(b));
       if (kind === "arr" && balanceOf(b)) parts.push(`collect ${P.inr(balanceOf(b))}`);
       if (kind === "arr" && b.q.note) parts.push(`note: ${b.q.note}`);

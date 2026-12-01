@@ -36,6 +36,10 @@ body:not(.formOpen) .bar,body:not(.formOpen) .done{display:none}
 .row .mini input{padding:6px 8px}
 .row .ac{display:flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted);padding-bottom:8px}
 .row .ac.off{visibility:hidden}
+.row .nts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.row .nts span{margin-right:2px}
+.row .nt{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;padding:5px 11px;cursor:pointer;min-height:32px}
+.row .nt[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:var(--paper);font-weight:600}
 .addon{display:grid;grid-template-columns:auto minmax(0,1fr) 56px 84px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .addon:last-child{border-bottom:none}
 .addon small{display:block;color:var(--muted);font-size:.78rem}
@@ -316,7 +320,7 @@ ul.cards .link{font:inherit;font-size:inherit;background:none;border:0;padding:0
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="/package/rates.js?v=3"></script>
-<script src="/package/package-core.js?v=5"></script>
-<script src="/package/generator.js?v=6"></script>
+<script src="/package/package-core.js?v=6"></script>
+<script src="/package/generator.js?v=7"></script>
 </body>
 </html>

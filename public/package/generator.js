@@ -230,11 +230,29 @@
   /* ---------- Rooms & add-ons ---------- */
   // A row is `q` rooms of one type, each with `a` adults and `k` children; `pr`
   // is the manager's package rate per adult and `rr` their Room only rate per
-  // room per night (blank = rate card).
+  // room per night (blank = rate card). `nt`: the nights it's booked for, when
+  // not all of them (a split stay: one room on 24 Dec, another on 25–26 Dec);
+  // see P.rowNights.
   const newRoom = (room) => ({ id: room.id, ac: false, q: 1, a: room.adults, k: 0, pr: "", rr: "" });
   const isPackage = () => $("meal").value !== "room";
 
+  // "Tue 24": a night chip.
+  const nightChip = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", timeZone: "UTC" });
+  // Drops nights outside the stay after a date change; a row with none left, or all, is back to every night.
+  function tidyNights() {
+    const all = P.stayNights($("ci").value, $("co").value);
+    if (!all.length) return; // dates being typed: keep the choice
+    rooms.forEach((r) => {
+      if (!r.nt) return;
+      const keep = all.filter((d) => r.nt.includes(d));
+      if (!keep.length || keep.length === all.length) delete r.nt;
+      else r.nt = keep;
+    });
+  }
+
   function renderRooms() {
+    tidyNights();
+    const all = P.stayNights($("ci").value, $("co").value);
     $("rooms").innerHTML = rooms.map((r, i) => {
       const room = prop.rooms.find((x) => x.id === r.id) || prop.rooms[0];
       const opts = prop.rooms.map((x) => {
@@ -252,8 +270,18 @@
           : `<label class="mini">₹ per night<input type="number" min="0" step="50" inputmode="numeric" value="${P.esc(r.rr || "")}" data-k="rr"></label>
              <label class="ac${room.ac ? "" : " off"}"><input type="checkbox" data-k="ac"${r.ac ? " checked" : ""}> AC</label>`}
         <button class="btn small" type="button" data-k="del" aria-label="Remove room"${rooms.length < 2 ? " disabled" : ""}>✕</button>
+        ${all.length > 1 ? nightsChips(r, all) : ""}
       </div>`;
     }).join("");
+  }
+  // Which nights this room is for. All ticked = the whole stay (the usual case).
+  function nightsChips(r, all) {
+    const on = new Set(P.rowNights(r, $("ci").value, $("co").value));
+    const some = on.size < all.length;
+    return `<div class="nts" role="group" aria-label="Nights for this room">
+      <span>${some ? "Nights" : "All nights"}</span>
+      ${all.map((d) => `<button type="button" class="nt" data-k="nt" data-d="${d}" aria-pressed="${on.has(d)}" aria-label="${P.fmtDate(d)}">${nightChip(d)}</button>`).join("")}
+    </div>`;
   }
   $("rooms").addEventListener("input", (e) => {
     const row = e.target.closest(".row");
@@ -261,7 +289,7 @@
     const r = rooms[row.dataset.i];
     const k = e.target.dataset.k;
     const n = Math.max(0, parseInt(e.target.value, 10) || 0);
-    if (k === "id") { Object.assign(r, newRoom(prop.rooms.find((x) => x.id === e.target.value)), { q: r.q }); renderRooms(); }
+    if (k === "id") { Object.assign(r, newRoom(prop.rooms.find((x) => x.id === e.target.value)), { q: r.q, nt: r.nt }); if (!r.nt) delete r.nt; renderRooms(); }
     if (k === "ac") r.ac = e.target.checked;
     if (k === "q" || k === "a" || k === "k") r[k] = n;
     if (k === "pr") r.pr = e.target.value;
@@ -269,6 +297,24 @@
     update();
   });
   $("rooms").addEventListener("click", (e) => {
+    const chip = e.target.closest('[data-k="nt"]');
+    if (chip) {
+      const r = rooms[chip.closest(".row").dataset.i];
+      const all = P.stayNights($("ci").value, $("co").value);
+      const on = new Set(P.rowNights(r, $("ci").value, $("co").value));
+      const d = chip.dataset.d;
+      if (on.has(d)) {
+        if (on.size === 1) { toast("A room needs at least one night. To drop it, remove the room."); return; }
+        on.delete(d);
+      } else on.add(d);
+      if (on.size === all.length) delete r.nt;
+      else r.nt = all.filter((x) => on.has(x));
+      renderRooms();
+      update();
+      const again = $("rooms").querySelector(`.row[data-i="${chip.closest(".row").dataset.i}"] [data-d="${d}"]`);
+      if (again) again.focus();
+      return;
+    }
     if (e.target.dataset.k !== "del") return;
     rooms.splice(e.target.closest(".row").dataset.i, 1);
     renderRooms();
@@ -535,7 +581,8 @@
       if (!$("co").value || $("co").value <= $("ci").value) $("co").value = P.addDays($("ci").value, 1);
     }
     if (e.target.id === "ci" || e.target.id === "co") syncEvents();
-    if (e.target.id === "ci") renderRooms(); // the room list shows each room's rate on the check-in date
+    // The room list shows each room's rate on the check-in date, and a chip per night.
+    if (e.target.id === "ci" || e.target.id === "co") renderRooms();
     update();
   });
   $("form").addEventListener("submit", (e) => e.preventDefault());
@@ -579,6 +626,18 @@
     return [...new Set(rooms.filter((r) => r.q).flatMap((r) => (prop.rooms.find((x) => x.id === r.id) || {}).features || []))];
   }
 
+  // A split stay's rooms by night, for the guest: ["24 Dec: 01 Shal Shanti",
+  // "25–26 Dec: 02 Karam Kunja (AC)"]. Empty when every room is for the whole stay.
+  function schedule() {
+    const ci = $("ci").value, co = $("co").value;
+    const all = P.stayNights(ci, co);
+    const rows = rooms.filter((r) => r.q).map((r) => ({ r, room: prop.rooms.find((x) => x.id === r.id), d: P.rowNights(r, ci, co) })).filter((x) => x.room && x.d.length);
+    if (!rows.some((x) => x.d.length < all.length)) return [];
+    return rows
+      .sort((a, b) => (a.d[0] < b.d[0] ? -1 : a.d[0] > b.d[0] ? 1 : 0))
+      .map((x) => `${P.nightsLabel(x.d)}: ${x.r.q > 1 ? x.r.q + " × " : ""}${x.room.name}${x.r.ac && x.room.ac ? " (AC)" : ""}`);
+  }
+
   function quoteData() {
     const st = state();
     const r = result;
@@ -590,6 +649,7 @@
       tot: r.total, ap: Number(st.advancePct) || 0, adv: r.advance, gi: r.gstIncl ? 1 : 0,
       mn: r.pkg ? 1 : 0, // a package plan, so the guest page shows the menu
       ft: features(),
+      ...(schedule().length ? { rs: schedule() } : {}), // a split stay: which room on which nights
       ev: events().map((ev) => ev.id), // the guest page shows each one's card
       inc: lines("inclusions"), exc: lines("exclusions"), note: $("note").value.trim(),
     };
@@ -646,7 +706,8 @@
     const d = s.data;
     const sameYear = d.ci.slice(0, 4) === d.co.slice(0, 4);
     const from = sameYear ? P.fmtDate(d.ci).replace(/ \d{4}$/, "") : P.fmtDate(d.ci);
-    const roomText = rooms.filter((r) => r.q).map((r) => {
+    const split = schedule();
+    const roomText = split.length ? split.join(" · ") : rooms.filter((r) => r.q).map((r) => {
       const room = prop.rooms.find((x) => x.id === r.id);
       return (r.q > 1 ? r.q + " × " : "") + room.name + (r.ac && room.ac ? " (AC)" : "");
     }).join(", ");
@@ -684,6 +745,7 @@
     if (!(result.nights > 0)) return ["ci", "Pick check-in and check-out dates."];
     if (!result.lines.length || !rooms.some((r) => r.q)) return ["addRoom", "Add at least one room."];
     if (result.items.some((it) => it.tax && !it.amount)) return ["rooms", "A room has no price yet. Type the rate per adult."];
+    if (result.uncovered && result.uncovered.length) return ["rooms", `No room on ${P.fmtDate(result.uncovered[0])}. Tick that night on a room.`];
     return null;
   }
   function guard(needPhone = true) {

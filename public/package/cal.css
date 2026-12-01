@@ -129,6 +129,7 @@ h2 .count{color:var(--muted);font-size:1rem;font-weight:500}
 .bkHead span{font-size:.8rem;white-space:nowrap}
 .bkLine{margin:4px 0 0;font-size:.9rem}
 .bkLine.note{color:var(--palash);font-weight:600}
+.bkLine.change{color:var(--forest);background:color-mix(in srgb,var(--palash) 10%,transparent);border-radius:6px;padding:4px 8px}
 .bkRooms{margin:4px 0 0;padding-left:18px;font-size:.9rem}
 .bkActs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 #dayChips{margin-top:10px}

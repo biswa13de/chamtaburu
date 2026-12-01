@@ -20,6 +20,41 @@
   const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
   const kids = (n) => n + (n === 1 ? " child" : " children");
 
+  /*
+   * Split stays: a room row's `nt` lists the nights ("YYYY-MM-DD", the date
+   * the night starts) it is booked for, e.g. Shal Shanti on 24 Dec and Karam
+   * Kunja on 25–26 Dec. No `nt` (every package before split stays) = every
+   * night of the stay. Nights outside the stay are ignored; a row left with
+   * none counts as every night, so a row is never booked for nothing.
+   */
+  function stayNights(ci, co) {
+    const out = [];
+    const n = nightsBetween(ci, co);
+    for (let i = 0; i < n; i++) out.push(addDays(ci, i));
+    return out;
+  }
+  function rowNights(r, ci, co) {
+    const all = stayNights(ci, co);
+    if (!r || !Array.isArray(r.nt) || !r.nt.length) return all;
+    const pick = all.filter((d) => r.nt.includes(d));
+    return pick.length ? pick : all;
+  }
+  // "24 Dec", "25–26 Dec", "24 Dec, 26 Dec", "31 Dec – 1 Jan": nights, each run of consecutive ones joined.
+  function nightsLabel(dates) {
+    const short = (d) => new Date(toUTC(d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+    const runs = [];
+    [...dates].sort().forEach((d) => {
+      const last = runs[runs.length - 1];
+      if (last && addDays(last[1], 1) === d) last[1] = d;
+      else runs.push([d, d]);
+    });
+    return runs.map(([a, b]) => {
+      if (a === b) return short(a);
+      const [da, ma] = short(a).split(" ");
+      return a.slice(0, 7) === b.slice(0, 7) ? `${da}–${short(b)}` : `${da} ${ma} – ${short(b)}`;
+    }).join(", ");
+  }
+
   function seasonFor(prop, date) {
     return (prop.seasons || []).find((s) => date >= s.from && date <= s.to) || null;
   }
@@ -173,11 +208,9 @@
       const room = prop.rooms.find((x) => x.id === r.id);
       const q = Math.max(0, parseInt(r.q, 10) || 0);
       if (!room || !q) return;
-      for (let i = 0; i < nights; i++) {
-        const d = addDays(f.ci, i);
-        const t = typeOf(room);
-        (out[d] = out[d] || {})[t] = (out[d][t] || 0) + q;
-      }
+      const t = typeOf(room);
+      // Only the nights this room is booked for (split stays), else every night.
+      rowNights(r, f.ci, f.co).forEach((d) => { (out[d] = out[d] || {})[t] = (out[d][t] || 0) + q; });
     });
     return out;
   }
@@ -398,16 +431,21 @@
     };
     const plus = (a, k, rateA, rateK) => [a && plural(a, "adult") + " × " + inr(rateA), k && kids(k) + " × " + inr(rateK)].filter(Boolean).join(" + ");
 
-    let adults = 0, children = 0, extraA = 0, extraK = 0;
+    let adults = 0, children = 0;
+    // Guests above what a room's rate covers, as [count, nights] per row (rows can have different nights).
+    const extraA = [], extraK = [];
+    const perNight = {}; // night → guests in every room that night
     const noRate = [], acFallback = [], soldOut = {};
     st.rooms.forEach((r, ri) => {
       const room = prop.rooms.find((x) => x.id === r.id);
       if (!room || !r.q) return;
       const a = r.a || 0, k = r.k || 0;
-      adults += r.q * a;
-      children += r.q * k;
-      extraA += r.q * Math.max(0, a - room.adults);
-      extraK += r.q * Math.max(0, k - (room.children || 0));
+      const dates = rowNights(r, st.ci, st.co);
+      const partial = dates.length < nights;
+      if (!nights) { adults += r.q * a; children += r.q * k; }
+      dates.forEach((d) => { const x = (perNight[d] = perNight[d] || { a: 0, k: 0 }); x.a += r.q * a; x.k += r.q * k; });
+      extraA.push([r.q * Math.max(0, a - room.adults), dates.length]);
+      extraK.push([r.q * Math.max(0, k - (room.children || 0)), dates.length]);
       if (!a) warnings.push(room.name + ": each room needs at least 1 adult.");
       if (a > (room.max || room.adults)) warnings.push(`${room.name} takes at most ${room.max || room.adults} adults per room.`);
       const own = Number(r.pr) > 0 ? Math.round(Number(r.pr)) : null;
@@ -415,8 +453,7 @@
 
       // Group consecutive nights priced the same, so a stay that crosses into a season shows two lines.
       const groups = [];
-      for (let i = 0; i < nights; i++) {
-        const date = addDays(st.ci, i);
+      dates.forEach((date, i) => {
         if (prop.calendar && calRoom(prop.calendar, typeOf(room), date).soldOut) (soldOut[room.name] = soldOut[room.name] || new Set()).add(date);
         let g;
         if (pkg) {
@@ -435,30 +472,47 @@
           g = ownRoom ? { season: null, per: ownRoom } : { season: nr.season, per: nr.rate };
         }
         const last = groups[groups.length - 1];
-        if (last && last.per === g.per && last.season === g.season) last.n++;
-        else groups.push({ ...g, n: 1 });
-      }
+        if (last && last.per === g.per && last.season === g.season && addDays(last.dates[last.dates.length - 1], 1) === date) { last.n++; last.dates.push(date); }
+        else groups.push({ ...g, n: 1, dates: [date] });
+      });
       const qty = (n) => r.q + " room" + (r.q > 1 ? "s" : "") + " × " + plural(n, "night");
       groups.forEach((g) => {
+        // A room booked for only some nights says which: "· 25–26 Dec".
+        const when = partial ? nightsLabel(g.dates) : undefined;
         if (pkg) {
           // "(3 adults × ₹2,500 + 1 child × ₹1,250)", or "1 adult, charged as 2".
           const who = g.billed > a ? `${plural(a, "adult")}, charged as ${g.billed}, × ${inr(g.rate)}` + (k ? " + " + kids(k) + " × " + inr(g.child) : "") : plus(a, k, g.rate, g.child);
-          add(room.name + " · " + (g.season || "Package") + (ac ? " (AC)" : " (Non-AC)"), qty(g.n), "(" + who + ")", r.q * g.n * g.per, true);
+          add(room.name + " · " + (g.season || "Package") + (ac ? " (AC)" : " (Non-AC)"), qty(g.n), "(" + who + ")", r.q * g.n * g.per, true, when);
         } else {
           const label = room.name + (r.ac && room.ac ? " (AC)" : room.ac ? " (Non-AC)" : "") + (g.season ? " · " + g.season : "");
-          add(label, qty(g.n), inr(g.per), r.q * g.n * g.per, true);
+          add(label, qty(g.n), inr(g.per), r.q * g.n * g.per, true, when);
         }
       });
     });
+    // Guests: the busiest night, not the sum of the rows (a guest moving rooms is one guest).
+    if (nights) {
+      Object.values(perNight).forEach((x) => { adults = Math.max(adults, x.a); children = Math.max(children, x.k); });
+    }
+    // Nights of the stay with no room booked.
+    const uncovered = nights && st.rooms.some((r) => r.q) ? stayNights(st.ci, st.co).filter((d) => !perNight[d]) : [];
+    if (uncovered.length) warnings.push(`No room on ${uncovered.map(fmtDate).join(", ")}. Tick ${uncovered.length > 1 ? "those nights" : "that night"} on a room.`);
     [...new Set(noRate)].forEach((name) => warnings.push(`${name}: no package rate for these dates. Type the rate per adult in the room row.`));
     [...new Set(acFallback)].forEach((when) => warnings.push(`No AC package rate set for ${when}, so the Non-AC rate is shown. Check the price.`));
     Object.entries(soldOut).forEach(([name, dates]) => warnings.push(`${name} is marked sold out on ${[...dates].map(fmtDate).join(", ")} in the rate calendar.`));
 
     // Room only: guests above what the room rates cover, and extra beds. A package covers them.
     if (!pkg) {
-      [[extraA, "Extra adult", "adult"], [extraK, "Extra child (" + prop.childAge + ")", "child"], [st.extraBed || 0, "Extra bed", "bed"]].forEach(([q, name, x]) => {
-        if (q && nights) add(name, q + " × " + plural(nights, "night"), inr(prop.extras[x]), q * nights * prop.extras[x], true);
-      });
+      // "2 × 3 nights", or for rooms on different nights "1 × 1 night + 1 × 2 nights".
+      const extraLine = (list, name, x) => {
+        const by = {};
+        list.forEach(([q, n]) => { if (q && n) by[n] = (by[n] || 0) + q; });
+        const parts = Object.entries(by).map(([n, q]) => [q, Number(n)]);
+        const qn = parts.reduce((s, [q, n]) => s + q * n, 0);
+        if (qn) add(name, parts.map(([q, n]) => q + " × " + plural(n, "night")).join(" + "), inr(prop.extras[x]), qn * prop.extras[x], true);
+      };
+      extraLine(extraA, "Extra adult", "adult");
+      extraLine(extraK, "Extra child (" + prop.childAge + ")", "child");
+      extraLine([[st.extraBed || 0, nights]], "Extra bed", "bed");
     }
 
     addonsFor(prop).forEach((a) => {
@@ -531,7 +585,7 @@
     }
     const advance = Math.round((total * (Number(st.advancePct) || 0)) / 100);
     const lines = items.map((l) => [l.label, l.detail, l.amount]);
-    return { nights, pkg, adults, children, items, lines, rowRates, subtotal, discount, gstPct, gstIncl, gst, total, advance, override, warnings };
+    return { nights, pkg, adults, children, items, lines, rowRates, subtotal, discount, gstPct, gstIncl, gst, total, advance, override, warnings, uncovered };
   }
 
   /*
@@ -793,5 +847,5 @@
   }
   const legendHtml = () => `<ul class="legend" aria-label="Legend">${Object.entries(DISH_TYPES).map(([k, v]) => `<li class="${k}"><span class="dot"></span>${v}</li>`).join("")}</ul>`;
 
-  window.PKG = { minNightsOn, minStay, unitsFor, settleRoom, availOn, holdsFromForm, holdChanges, syncHolds, listConfirmed, heldSum, API, DB, str, packageTable, listRequests, setRequestStatus, carQty, typeOf, loadCalendar, calRoom, calPackage, saveCalendar, nightlyRate, esc, inr, addDays, nightsBetween, fmtDate, today, plural, kids, eventsFor, bookingCalls, mealsHtml, legendHtml, calculate, saveQuote, updateQuote, loadForm, listQuotes, setStatus, loadManager, contactFor, loadQuote, addonsFor, PLANS, encode, decode, waNumber, prettyPhone };
+  window.PKG = { stayNights, rowNights, nightsLabel, minNightsOn, minStay, unitsFor, settleRoom, availOn, holdsFromForm, holdChanges, syncHolds, listConfirmed, heldSum, API, DB, str, packageTable, listRequests, setRequestStatus, carQty, typeOf, loadCalendar, calRoom, calPackage, saveCalendar, nightlyRate, esc, inr, addDays, nightsBetween, fmtDate, today, plural, kids, eventsFor, bookingCalls, mealsHtml, legendHtml, calculate, saveQuote, updateQuote, loadForm, listQuotes, setStatus, loadManager, contactFor, loadQuote, addonsFor, PLANS, encode, decode, waNumber, prettyPhone };
 })();
