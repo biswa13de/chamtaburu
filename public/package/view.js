@@ -51,6 +51,7 @@
       sub: n(d.sub), dis: n(d.dis), ov: d.ov ? 1 : 0, gp: Number(d.gp) || 0, gst: n(d.gst),
       tot: n(d.tot), ap: n(d.ap), adv: n(d.adv),
       inc: arr(d.inc).map(s), exc: arr(d.exc).map(s), note: s(d.note), mn: d.mn ? 1 : 0, gi: d.gi ? 1 : 0, ft: arr(d.ft).map(s),
+      rs: arr(d.rs).map((x) => s(x).slice(0, 200)), // a split stay's rooms by night
       ev: (C.events || []).filter((e) => arr(d.ev).includes(e.id)), // text from rates.js, never the quote
     };
   }
@@ -115,6 +116,8 @@
       <div><b>${P.fmtDate(q.co)}</b><span>Check-out${prop.checkOut ? " by " + P.esc(prop.checkOut) : ""} · ${P.plural(q.n, "night")}</span></div>
       <div><b>${guests}</b><span>Guests</span></div>
     </div>
+
+    ${q.rs.length ? `<div class="card"><h2>Your rooms</h2><p class="muted" style="margin:0 0 6px">You move rooms during your stay. By night:</p>${list(q.rs)}</div>` : ""}
 
     <div class="card">
       <h2>Your package</h2>

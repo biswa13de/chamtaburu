@@ -148,6 +148,20 @@ One-time, after merging: deploy the rules with `firebase deploy --only firestore
 
 To try the room pages locally without Firestore, build with `VITE_RATES_URL=/test-rates.json` and put a document in that shape in `dist/<site>/`. `/package/calendar.html?demo` on localhost shows the calendar without signing in or saving.
 
+### Split stays: different rooms on different nights (2026-12-01)
+
+A guest can change rooms during a stay, e.g. Shal Shanti on 24 Dec, then Karam Kunja (AC) on 25–26 Dec. In the generator, each room row has a chip for every night of the stay (stays of 2 nights or more). All ticked, the usual case, means the whole stay. Untick the nights a room isn't for, and tick them on the other room. A room keeps at least one night, and **Send** is blocked while a night has no room ("No room on 25 Dec").
+
+What follows from the nights each room is for:
+
+- **Price**: each room is charged only for its nights (Room only and package rates, rate calendar prices per night, extra adults / children). Its lines say which nights: "1 room × 2 nights × ₹5,500 · 25–26 Dec".
+- **Guests**: the busiest night, not the sum of the rows. A couple moving rooms stays "2 adults" in the message, on the guest page, and in Today's meal counts.
+- **Rooms left**: a confirmed package holds each room only on its own nights.
+- **Guest page**: a **Your rooms** card, "24 Dec: 01 Shal Shanti · 25–26 Dec: 02 Karam Kunja (AC)". The WhatsApp message lists the rooms the same way.
+- **Today**: each room shows its nights. On the day of the move the booking shows **Room change today: 01 Shal Shanti → 02 Karam Kunja (AC)**, and the summary counts the rooms to make ready.
+
+Stored as `nt` (the nights, "YYYY-MM-DD") on the room row in the saved form, and `rs` (the schedule text) in the quote. Rows without `nt`, which is every package before this, mean the whole stay, so nothing already sent changes. The shared code is `rowNights` / `nightsLabel` in `package-core.js`.
+
 ### Menu editor (2026-12-01)
 
 Managers change the food menus at **`/package/menu-editor`** (linked as **Menu editor** at the top of the generator, next to the rate calendar). Same sign-in as the generator. Per property:
