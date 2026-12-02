@@ -4,6 +4,7 @@ import { CalendarDays, MessageCircle, Send, X } from 'lucide-react';
 import { currentSite } from '../../content/site';
 import { addDays, todayIso } from '../../lib/liveRates';
 import { loadChat, saveChat, sendChat, type ChatAction, type ChatMessage } from '../../lib/chat';
+import { track } from '../../lib/analytics';
 
 const GREETING: ChatMessage = {
   from: 'assistant',
@@ -189,7 +190,16 @@ function DatesForm({
   );
 }
 
-export default function ChatPanel({ onClose }: { onClose: () => void }) {
+/** What the greeting bubble asked for: the dates form, or a first question. */
+export type ChatStart = { dates: true } | { message: string } | null;
+
+export default function ChatPanel({
+  onClose,
+  start = null,
+}: {
+  onClose: () => void;
+  start?: ChatStart;
+}) {
   const [chat, setChat] = useState(loadChat);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -198,6 +208,15 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => saveChat(chat), [chat]);
+  // Opened from the greeting bubble: start where the guest tapped, once.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !start) return;
+    started.current = true;
+    if ('dates' in start) setDates(true);
+    else void send(start.message);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [chat.messages.length, busy, dates]);
@@ -215,7 +234,9 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
     setText('');
     setBusy(true);
     setChat((c) => ({ ...c, messages: [...c.messages, { from: 'guest', text: m }] }));
+    track('chat_message', { first: chat.messages.length === 0 ? 1 : 0 });
     const { sessionId, reply } = await sendChat(chat.sessionId, sent ?? m);
+    if (reply.actions?.some((a) => a.type === 'book')) track('chat_book_buttons');
     setChat((c) => ({ sessionId, messages: [...c.messages, reply] }));
     setBusy(false);
     inputRef.current?.focus();
