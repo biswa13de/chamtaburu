@@ -59,3 +59,17 @@ export function trackPageView(path: string, title: string): void {
     page_location: window.location.href,
   });
 }
+
+/**
+ * A GA4 event (e.g. the chat greeting: chat_peek_shown, chat_open,
+ * chat_message). Never throws: analytics must not break the page, and in
+ * local dev there is no gtag.
+ */
+export function track(event: string, params: Record<string, string | number> = {}): void {
+  try {
+    if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+    window.gtag('event', event, params);
+  } catch {
+    /* ignore */
+  }
+}
