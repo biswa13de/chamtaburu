@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { MessageCircle, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { chatEnabled, loadChat } from '../../lib/chat';
 import { track } from '../../lib/analytics';
 import type { ChatStart } from './ChatPanel';
+import { ShimulAvatar } from './ShimulAvatar';
 
 // The panel's code loads only when a guest opens it, so pages stay as fast as before.
 const ChatPanel = lazy(() => import('./ChatPanel'));
@@ -18,6 +19,7 @@ const PEEK_CHOICES: { label: string; start: NonNullable<ChatStart> }[] = [
   { label: 'Check dates', start: { dates: true } },
   { label: 'Prices', start: { message: 'What are your room prices?' } },
   { label: 'Food & menu', start: { message: 'What food do you serve?' } },
+  { label: '2-day tour plan', start: { message: 'Can you suggest a 2-day sightseeing plan?' } },
 ];
 
 const peekDone = () => {
@@ -36,10 +38,11 @@ const markPeekDone = () => {
 };
 
 /**
- * The "Chat with us" button, bottom right on every page (above the phone's
- * Call / WhatsApp bar), and the chat panel it opens. After a few seconds (or
- * half a scroll) a small greeting bubble offers three quick starts, once per
- * visit: not a popup over the page, which on a phone would cover it.
+ * The "Chat with Shimul" button, bottom right on every page (above the
+ * phone's Call / WhatsApp bar), and the chat panel it opens. After a few
+ * seconds (or half a scroll) a small greeting bubble from Shimul, the AI
+ * assistant, offers four quick starts, once per visit: not a popup over the
+ * page, which on a phone would cover it.
  */
 export function ChatLauncher() {
   const [enabled, setEnabled] = useState(false);
@@ -110,8 +113,15 @@ export function ChatLauncher() {
           >
             <X size={16} aria-hidden="true" />
           </button>
-          <p className="text-ink pr-6 text-sm leading-relaxed">
-            👋 Hi! Ask me about free dates, prices or food: I reply instantly, day and night.
+          <div className="flex items-center gap-3 pr-7">
+            <ShimulAvatar size={48} className="ring-forest/20 ring-1" />
+            <div className="leading-tight">
+              <p className="text-forest font-serif text-2xl font-semibold">Namaste!</p>
+              <p className="text-stone text-xs">Shimul · AI booking assistant</p>
+            </div>
+          </div>
+          <p className="text-ink mt-3 text-sm leading-relaxed">
+            Ask me about free dates, prices, food or a tour plan. I reply in seconds, day and night.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {PEEK_CHOICES.map((c) => (
@@ -131,11 +141,11 @@ export function ChatLauncher() {
         <button
           type="button"
           onClick={() => openChat(null, peek ? 'button with greeting' : 'button')}
-          className="bg-forest hover:bg-forest-deep fixed right-4 bottom-[68px] z-40 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-lg transition-colors md:right-6 md:bottom-6"
-          aria-label="Chat with us: availability, prices and questions"
+          className="bg-forest hover:bg-forest-deep fixed right-4 bottom-[68px] z-40 flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-sm font-semibold text-white shadow-lg transition-colors md:right-6 md:bottom-6"
+          aria-label="Chat with Shimul, our AI assistant: availability, prices and questions"
         >
-          <MessageCircle size={20} aria-hidden="true" />
-          <span>Chat with us</span>
+          <ShimulAvatar size={36} />
+          <span>Chat with Shimul</span>
         </button>
       )}
       {open && (

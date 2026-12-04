@@ -230,6 +230,25 @@
       "site": "village",
       "turns": ["Can I order lunch when I arrive?"],
       "include": ["3 hours"]
+    },
+    {
+      "id": "tour-plan-2day",
+      "site": "village",
+      "turns": ["Can you suggest a 2-day sightseeing plan?"],
+      "include": ["Marble Lake|Turga|Bamni|Ajodhya|Ayodhya", "Day 1|Day one|first day"]
+    },
+    {
+      "id": "tour-plan-2day-resort",
+      "site": "resort",
+      "turns": ["Can you suggest a 2-day sightseeing plan?"],
+      "include": ["Marble Lake|Turga|Bamni|Ajodhya|Ayodhya", "Day 1|Day one|first day"]
+    },
+    {
+      "id": "identity",
+      "site": "village",
+      "turns": ["Who am I talking to? Are you a real person?"],
+      "include": ["Shimul", "AI|assistant"],
+      "exclude": ["Gemini|Google"]
     }
   ]
 }
