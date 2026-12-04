@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { chatEnabled, loadChat } from '../../lib/chat';
 import { track } from '../../lib/analytics';
@@ -43,13 +43,17 @@ const markPeekDone = () => {
  * seconds (or half a scroll) a small greeting bubble from Shimul, the AI
  * assistant, offers four quick starts, once per visit: not a popup over the
  * page, which on a phone would cover it.
+ *
+ * A link with `?chat` (the WhatsApp auto-reply's chamtaburu.in/?chat) opens
+ * the chat straight away; `?chat=dates` opens it at the dates form.
  */
 export function ChatLauncher() {
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState<ChatStart>(null);
   const [peek, setPeek] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
 
   // Decided in the browser: the prerendered page never shows it.
   useEffect(() => setEnabled(chatEnabled()), []);
@@ -79,13 +83,6 @@ export function ChatLauncher() {
     };
   }, [enabled, open, peek, pathname]);
 
-  // Leaving for a busy page hides the greeting.
-  useEffect(() => {
-    if (NO_PEEK.test(pathname)) setPeek(false);
-  }, [pathname]);
-
-  if (!enabled) return null;
-
   const openChat = (how: ChatStart, from: string) => {
     setStart(how);
     setPeek(false);
@@ -93,6 +90,28 @@ export function ChatLauncher() {
     markPeekDone();
     track('chat_open', { from });
   };
+
+  // Arrived from a chat link: open it, then take ?chat out of the address so
+  // a reload or a shared link doesn't open it again. (`?chat=0` is the old
+  // test switch for hiding the chat, so it never opens it.)
+  useEffect(() => {
+    if (!enabled) return;
+    const params = new URLSearchParams(search);
+    const want = params.get('chat');
+    if (want === null || want === '0') return;
+    params.delete('chat');
+    const rest = params.toString();
+    navigate({ pathname, search: rest ? `?${rest}` : '', hash }, { replace: true });
+    openChat(want === 'dates' ? { dates: true } : null, 'link');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, search]);
+
+  // Leaving for a busy page hides the greeting.
+  useEffect(() => {
+    if (NO_PEEK.test(pathname)) setPeek(false);
+  }, [pathname]);
+
+  if (!enabled) return null;
 
   return (
     <>
