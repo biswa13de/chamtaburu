@@ -80,9 +80,9 @@ function Bubble({ m }: { m: ChatMessage }) {
   return (
     <div className={`flex items-end gap-2 ${guest ? 'justify-end' : 'justify-start'}`}>
       {!guest && <ShimulAvatar size={28} className="mb-0.5" />}
-      <div className={`max-w-[85%] space-y-2 ${guest ? 'items-end' : ''}`}>
+      <div className={`max-w-[85%] min-w-0 space-y-2 ${guest ? 'items-end' : ''}`}>
         <p
-          className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
+          className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line ${
             guest
               ? 'bg-forest rounded-br-md text-white'
               : 'text-ink rounded-bl-md bg-white shadow-sm'
@@ -115,7 +115,10 @@ function DatesForm({
   const [co, setCo] = useState(addDays(today, 3));
   const [adults, setAdults] = useState(2);
   const [kids, setKids] = useState(0);
-  const field = 'border-stone/30 w-full rounded-lg border bg-white px-2 py-1.5 text-sm';
+  // 16px on phones: iPhone Safari zooms the page into any smaller input.
+  // min-w-0 + appearance-none: iPhone date inputs otherwise refuse to shrink.
+  const field =
+    'border-stone/30 block w-full min-w-0 appearance-none rounded-lg border bg-white px-2 py-1.5 text-base md:text-sm';
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (co <= ci) return;
@@ -129,8 +132,8 @@ function DatesForm({
       onSubmit={submit}
       className="border-stone/15 space-y-2 rounded-xl border bg-white p-3 text-xs"
     >
-      <div className="grid grid-cols-2 gap-2">
-        <label className="space-y-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        <label className="block min-w-0 space-y-1">
           <span className="text-stone">Check-in</span>
           <input
             type="date"
@@ -144,7 +147,7 @@ function DatesForm({
             required
           />
         </label>
-        <label className="space-y-1">
+        <label className="block min-w-0 space-y-1">
           <span className="text-stone">Check-out</span>
           <input
             type="date"
@@ -155,7 +158,7 @@ function DatesForm({
             required
           />
         </label>
-        <label className="space-y-1">
+        <label className="block min-w-0 space-y-1">
           <span className="text-stone">Adults</span>
           <input
             type="number"
@@ -166,7 +169,7 @@ function DatesForm({
             onChange={(e) => setAdults(Number(e.target.value) || 1)}
           />
         </label>
-        <label className="space-y-1">
+        <label className="block min-w-0 space-y-1">
           <span className="text-stone">Children</span>
           <input
             type="number"
@@ -258,7 +261,7 @@ export default function ChatPanel({
     <section
       role="dialog"
       aria-label={`Chat with Shimul, the ${currentSite.name} assistant`}
-      className="bg-sand fixed inset-0 z-50 flex flex-col shadow-2xl md:inset-auto md:right-6 md:bottom-6 md:h-[min(620px,calc(100vh-48px))] md:w-[380px] md:rounded-2xl"
+      className="bg-sand fixed inset-0 z-50 flex flex-col overflow-hidden shadow-2xl md:inset-auto md:right-6 md:bottom-6 md:h-[min(620px,calc(100vh-48px))] md:w-[380px] md:rounded-2xl"
     >
       <header className="bg-forest flex items-center gap-3 px-4 py-3 text-white md:rounded-t-2xl">
         <ShimulAvatar size={40} className="ring-2 ring-white/80" />
@@ -276,7 +279,11 @@ export default function ChatPanel({
         </button>
       </header>
 
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-4" aria-live="polite">
+      <div
+        ref={listRef}
+        className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4"
+        aria-live="polite"
+      >
         <div className="flex flex-col items-center gap-1 pt-1 pb-2">
           <ShimulAvatar size={80} eyes="smile" className="ring-forest/15 ring-4" />
           <p className="text-forest font-serif text-3xl font-semibold">
@@ -353,7 +360,7 @@ export default function ChatPanel({
             rows={1}
             placeholder="Ask about rooms, dates, food…"
             aria-label="Your message"
-            className="max-h-28 flex-1 resize-none rounded-xl bg-transparent px-2 py-2.5 text-sm outline-none"
+            className="max-h-28 min-w-0 flex-1 resize-none rounded-xl bg-transparent px-2 py-2.5 text-base outline-none md:text-sm"
           />
           <button
             type="submit"
