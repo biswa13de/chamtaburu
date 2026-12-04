@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, MessageCircle, Send, X } from 'lucide-react';
+import { CalendarDays, Send, X } from 'lucide-react';
 import { currentSite } from '../../content/site';
 import { addDays, todayIso } from '../../lib/liveRates';
 import { loadChat, saveChat, sendChat, type ChatAction, type ChatMessage } from '../../lib/chat';
 import { track } from '../../lib/analytics';
+import { ShimulAvatar } from './ShimulAvatar';
 
 const GREETING: ChatMessage = {
   from: 'assistant',
-  text: `Hello! I can check availability and prices for ${currentSite.name}, and answer questions about rooms, food, policies and getting here. What would you like to know?`,
+  text: `I'm Shimul, the AI booking assistant for ${currentSite.name}. I can check free dates and prices, and answer questions about rooms, food, sightseeing and getting here. English, Bengali or Hindi all work. What would you like to know?`,
 };
 
 const QUICK: { label: string; message?: string; dates?: true }[] = [
@@ -16,6 +17,7 @@ const QUICK: { label: string; message?: string; dates?: true }[] = [
   { label: 'Room prices', message: 'What are your room prices?' },
   { label: 'How to reach', message: 'How do I get there?' },
   { label: 'Food', message: 'What food do you serve?' },
+  { label: '2-day tour plan', message: 'Can you suggest a 2-day sightseeing plan?' },
   { label: 'Talk to the team', message: "I'd like to talk to a person." },
 ];
 
@@ -76,7 +78,8 @@ function ReplyText({ text }: { text: string }) {
 function Bubble({ m }: { m: ChatMessage }) {
   const guest = m.from === 'guest';
   return (
-    <div className={`flex ${guest ? 'justify-end' : 'justify-start'}`}>
+    <div className={`flex items-end gap-2 ${guest ? 'justify-end' : 'justify-start'}`}>
+      {!guest && <ShimulAvatar size={28} className="mb-0.5" />}
       <div className={`max-w-[85%] space-y-2 ${guest ? 'items-end' : ''}`}>
         <p
           className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
@@ -254,14 +257,14 @@ export default function ChatPanel({
   return (
     <section
       role="dialog"
-      aria-label={`Chat with ${currentSite.name}`}
+      aria-label={`Chat with Shimul, the ${currentSite.name} assistant`}
       className="bg-sand fixed inset-0 z-50 flex flex-col shadow-2xl md:inset-auto md:right-6 md:bottom-6 md:h-[min(620px,calc(100vh-48px))] md:w-[380px] md:rounded-2xl"
     >
       <header className="bg-forest flex items-center gap-3 px-4 py-3 text-white md:rounded-t-2xl">
-        <MessageCircle size={20} aria-hidden="true" />
+        <ShimulAvatar size={40} className="ring-2 ring-white/80" />
         <div className="flex-1 leading-tight">
-          <p className="text-sm font-semibold">{currentSite.name}</p>
-          <p className="text-[11px] opacity-80">Replies in a few seconds, day and night</p>
+          <p className="text-sm font-semibold">Shimul</p>
+          <p className="text-[11px] opacity-80">AI assistant · replies day and night</p>
         </div>
         <button
           type="button"
@@ -274,14 +277,32 @@ export default function ChatPanel({
       </header>
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-4" aria-live="polite">
+        <div className="flex flex-col items-center gap-1 pt-1 pb-2">
+          <ShimulAvatar size={80} eyes="smile" className="ring-forest/15 ring-4" />
+          <p className="text-forest font-serif text-3xl font-semibold">
+            Namaste!{' '}
+            <span lang="bn" className="font-sans text-lg font-medium">
+              নমস্কার
+            </span>
+          </p>
+        </div>
         <Bubble m={GREETING} />
         {chat.messages.map((m, i) => (
           <Bubble key={i} m={m} />
         ))}
         {busy && (
-          <p className="text-stone px-1 text-xs" role="status">
-            Checking…
-          </p>
+          <div className="flex items-end gap-2" role="status" aria-label="Shimul is typing">
+            <ShimulAvatar size={28} className="mb-0.5" />
+            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3.5 py-3 shadow-sm">
+              {[0, 150, 300].map((d) => (
+                <span
+                  key={d}
+                  className="bg-forest/60 h-1.5 w-1.5 animate-bounce rounded-full"
+                  style={{ animationDelay: `${d}ms` }}
+                />
+              ))}
+            </div>
+          </div>
         )}
         {fresh && !dates && (
           <div className="flex flex-wrap gap-2 pt-1">
@@ -344,7 +365,8 @@ export default function ChatPanel({
           </button>
         </div>
         <p className="text-stone pb-1 text-[10px]">
-          Chats are saved to improve answers. Please don&rsquo;t share payment details here.
+          Shimul is an AI assistant and can make mistakes; the team confirms every booking. Chats
+          are saved to improve answers. Please don&rsquo;t share payment details here.
         </p>
       </form>
     </section>
