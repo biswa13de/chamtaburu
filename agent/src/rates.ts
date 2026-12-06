@@ -2,7 +2,7 @@
  * The live rate calendar's maths, ported from the website's
  * src/lib/liveRates.ts so the assistant quotes exactly what the /book page
  * shows. Keep the two in step: a change to how the site reads the calendar
- * belongs in both.
+ * belongs in both, and in scripts/availability-sheet/Code.gs (nightRate).
  *
  * The calendar is one Firestore document per property, rates/village and
  * rates/resort, that managers edit at /package/calendar:

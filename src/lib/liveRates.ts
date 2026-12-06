@@ -6,6 +6,10 @@
  * a plain REST call rather than the Firebase SDK, as public/package does; the
  * site's CSP already allows firestore.googleapis.com.
  *
+ * Two copies read the calendar the same way and must stay in step: the chat
+ * assistant's agent/src/rates.ts and the availability Sheets'
+ * scripts/availability-sheet/Code.gs (nightRate).
+ *
  * Document shape (see "Rate calendar" in public/package/package-core.js):
  *   base: JSON { rooms: { <type>: { rate, ac } }, … }  the normal rates
  *   days: map "YYYY-MM-DD" → JSON { rooms: { <type>: { rate?, ac?, left?, soldOut? } }, … }
