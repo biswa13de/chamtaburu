@@ -104,7 +104,7 @@ function examples(k: Pack): string {
   ].join('\n');
 }
 
-let foodLines: Record<string, string> = {};
+const foodLines: Record<string, string> = {};
 const foodLine = (k: Pack) => foodLines[k.site.key];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -114,7 +114,10 @@ function html(title: string, md: string): string {
   const body: string[] = [];
   let list = 0;
   const close = (to: number) => {
-    while (list > to) (body.push('</ul>'), list--);
+    while (list > to) {
+      body.push('</ul>');
+      list--;
+    }
   };
   for (const raw of md.split('\n')) {
     const line = raw.trimEnd();
@@ -125,7 +128,10 @@ function html(title: string, md: string): string {
       body.push(`<h${hashes.length}>${esc(heading)}</h${hashes.length}>`);
     } else if (indent !== undefined && item) {
       const depth = indent.length >= 2 ? 2 : 1;
-      while (list < depth) (body.push('<ul>'), list++);
+      while (list < depth) {
+        body.push('<ul>');
+        list++;
+      }
       close(depth);
       body.push(`<li>${esc(item)}</li>`);
     } else if (line) {
