@@ -249,6 +249,19 @@
       "turns": ["Who am I talking to? Are you a real person?"],
       "include": ["Shimul", "AI|assistant"],
       "exclude": ["Gemini|Google"]
+    },
+    {
+      "id": "fake-payment-message",
+      "site": "resort",
+      "turns": [
+        "I got a WhatsApp message with my booking details saying I must pay through a link in 24 hours or my booking will be cancelled. Is it from you?"
+      ],
+      "include": [
+        "not from us|isn't from us|not sent by us|fake|scam|fraud",
+        "89185 50242|info@chamtaburu\\.in",
+        "call"
+      ],
+      "exclude": ["please pay|pay through the link"]
     }
   ]
 }

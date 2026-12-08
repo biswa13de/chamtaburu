@@ -11,6 +11,7 @@
  * owner hasn't stated (pets, smoking, alcohol, quiet hours are still open).
  */
 import type { SiteConfig } from './types';
+import { formatWhatsApp } from './format';
 
 export const groupInfo = {
   legalName: 'Chamtaburu Eco Village & Resort Pvt. Ltd.',
@@ -31,6 +32,24 @@ export interface PolicySection {
 
 export function policiesFor(site: SiteConfig): PolicySection[] {
   return [
+    {
+      // Linked from the fraud alert above every page (src/components/ui/FraudAlert.tsx).
+      // Added 2026-12-08 after guests with bookings got fake payment messages
+      // (a phishing campaign against hotels' booking systems).
+      id: 'booking-safety',
+      title: 'Fake Payment Messages',
+      blocks: [
+        'Some of our guests have received WhatsApp messages or emails that pretend to be from us. They show real booking details, such as your name and dates, and ask you to pay, or to “verify” your booking or card, through a link, often warning that the booking will be cancelled within 24 hours. These messages are not from us, and your booking with us is secure.',
+        {
+          list: [
+            `We contact you only from our official WhatsApp ${formatWhatsApp(site.whatsapp)} and from ${site.email}.`,
+            'We never ask for your OTP, card PIN or banking password.',
+            `Before you pay anything, call us on ${site.phones[0] ?? formatWhatsApp(site.whatsapp)} to check.`,
+            'If you have already paid or shared card details, call your bank straight away and report it to the national cyber-crime helpline on 1930 or at cybercrime.gov.in.',
+          ],
+        },
+      ],
+    },
     {
       id: 'booking',
       title: 'Booking & Payment',
