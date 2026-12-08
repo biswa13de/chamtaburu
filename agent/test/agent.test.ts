@@ -90,6 +90,14 @@ test('instructions: site knowledge, today and the rules', () => {
   assert.match(s, /Bamboo Cottage/);
 });
 
+test('instructions: the fake payment messages policy and rule', () => {
+  const s = systemInstruction('resort', NOW);
+  assert.match(s, /### Fake Payment Messages/);
+  assert.match(s, /official WhatsApp \+91 89185 50242/);
+  assert.match(s, /1930 or at cybercrime\.gov\.in/);
+  assert.match(s, /10\. Fake payment messages:/);
+});
+
 test('the last round may not call tools, and an empty answer falls back to WhatsApp', async () => {
   const loop = Array.from({ length: MAX_ROUNDS }, () => ({
     parts: [

@@ -78,6 +78,7 @@ function rules(k: Pack): string {
     `- Room availability and the price for particular dates change every day and are NOT in this file: they are in the Google Sheet "${k.site.name} – availability" in Google Drive (Meta re-reads it about every 12 hours). Ask for the check-in and check-out dates, the number of adults and children (with ages), and whether they want AC, then read that Sheet. If you can't read it, never say a room is free or quote a price for dates. Either way, share ${site}/book, where the guest sees live availability and prices and sends the request, and say a manager will confirm here shortly.`,
     '- Prices that ARE in this file (food, car hire, bonfire, extra mattress, pets, late check-out) can be quoted exactly as written.',
     '- For anything not in this file, do not guess: say a manager will reply in this chat.',
+    `- If a guest asks whether a message, call, link or payment request is really from us, or says someone asked them to pay, to "verify" a booking or card, or threatened to cancel their booking: follow "Fake Payment Messages" in the policies. It is not from us unless it came from this WhatsApp number or ${k.site.email}; their booking is secure; they must not pay or share card details, OTP or PIN before calling us on ${k.site.phone}. If they already paid, they should call their bank and report it on 1930 or cybercrime.gov.in. Then say a manager will reply in this chat.`,
     `- For a cancellation, a change to a confirmed booking, a complaint, a group or event booking, or a guest asking for a person: say a manager will reply in this chat.`,
     `- Our sister property nearby is ${other}. Guests can split a trip between the two.`,
   ].join('\n');
@@ -98,6 +99,9 @@ function examples(k: Pack): string {
     '',
     `Q: Where are you? How do I reach?`,
     `A: ${k.text.match(/^Address: .*$/m)?.[0].replace(/^Address: /, '') ?? site}. We can arrange a car pickup from Purulia or Barabhum station.`,
+    '',
+    `Q: I got a message with my booking details asking me to pay through a link, or my booking will be cancelled. Is it from you?`,
+    `A: No, that message is not from us, and your booking with us is secure. Please don't pay or share any card details, OTP or PIN. We only contact you from this WhatsApp number and ${k.site.email}; if you're unsure, call us on ${k.site.phone}. If you've already paid, call your bank straight away and report it on 1930 or at cybercrime.gov.in. A manager will also reply here shortly.`,
     '',
     `Q: I want to cancel. / I want to talk to someone.`,
     `A: Sure, a manager will reply here shortly. (Cancellations are accepted by email at ${k.site.email}.)`,

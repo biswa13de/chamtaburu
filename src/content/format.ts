@@ -33,3 +33,10 @@ export const AMENITY_LABELS: Record<AmenityKey, string> = {
   swing: 'Swing in the lawn',
   tv: 'TV',
 };
+
+/** A WhatsApp number as stored (digits, country code first) for display: "918918550242" → "+91 89185 50242". */
+export function formatWhatsApp(digits: string): string {
+  return digits.length === 12 && digits.startsWith('91')
+    ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
+    : `+${digits}`;
+}

@@ -1,19 +1,15 @@
+import { Link } from 'react-router-dom';
 import { TriangleAlert } from 'lucide-react';
 import { currentSite } from '../../content/site';
-
-/** "918918550242" → "+91 89185 50242"; other numbers as "+<digits>". */
-function displayNumber(digits: string): string {
-  return digits.length === 12 && digits.startsWith('91')
-    ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
-    : `+${digits}`;
-}
+import { formatWhatsApp } from '../../content/format';
 
 /**
  * Site-wide warning above the header (src/Layout.tsx): guests with bookings
  * have been getting messages from people posing as us and asking for money.
  * Names the property's own WhatsApp number and email from the content files,
- * so each site shows its own. Remove it from Layout.tsx when it's no longer
- * needed.
+ * so each site shows its own, and links to the full advice on
+ * /legal#booking-safety (src/content/shared.ts). Remove it from Layout.tsx
+ * when it's no longer needed.
  */
 export function FraudAlert() {
   const { whatsapp, email } = currentSite;
@@ -31,13 +27,19 @@ export function FraudAlert() {
             rel="noreferrer noopener"
             className="font-semibold whitespace-nowrap underline underline-offset-2"
           >
-            {displayNumber(whatsapp)}
+            {formatWhatsApp(whatsapp)}
           </a>{' '}
           and email{' '}
           <a href={`mailto:${email}`} className="font-semibold underline underline-offset-2">
             {email}
           </a>
-          .
+          .{' '}
+          <Link
+            to="/legal#booking-safety"
+            className="font-semibold whitespace-nowrap text-amber-800 underline underline-offset-2"
+          >
+            How to stay safe →
+          </Link>
         </p>
       </div>
     </aside>
