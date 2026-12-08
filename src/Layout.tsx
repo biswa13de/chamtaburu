@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { MobileContactBar } from './components/ui/MobileContactBar';
+import { FraudAlert } from './components/ui/FraudAlert';
 import { ChatLauncher } from './components/chat/ChatLauncher';
 import { GoogleAnalytics, AnalyticsRouteTracker } from './components/ui/GoogleAnalytics';
 import { groupInfo } from './content/shared';
@@ -54,6 +55,7 @@ export default function Layout() {
       <ScrollToTop />
       <GoogleAnalytics />
       <AnalyticsRouteTracker />
+      <FraudAlert />
       <Header siteName={currentSite.name} navLinks={NAV_LINKS} cta={BOOK_CTA} />
       <main className="flex-grow">
         <Outlet />
